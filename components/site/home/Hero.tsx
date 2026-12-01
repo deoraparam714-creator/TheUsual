@@ -1,9 +1,9 @@
 import Image from 'next/image';
 import { ProteinBadge } from '@/components/brand/ProteinBadge';
 import { Lines } from '@/components/motion/Lines';
-import { Parallax } from '@/components/motion/Parallax';
 import { Reveal } from '@/components/motion/Reveal';
-import { ScrollTilt } from '@/components/motion/ScrollTilt';
+import { FeelText } from '@/components/motion/FeelText';
+import { OpenOutImage } from '@/components/motion/OpenOutImage';
 import { ButtonLink } from '@/components/ui/Button';
 import { Container, Dot, Eyebrow } from '../Section';
 
@@ -43,69 +43,53 @@ export function Hero() {
         </div>
       </Container>
 
-      <Container className="relative mt-12 md:mt-16">
-        <ScrollTilt from={10}>
-          <figure>
-            <div className="img-reveal relative aspect-square overflow-hidden rounded-[18px] bg-toast sm:aspect-[16/10] lg:aspect-[16/8]" style={{ ['--delay' as string]: '200ms' }}>
-              <div className="img-reveal-inner absolute inset-0">
-                <Parallax className="absolute inset-0" amount={36}>
-                  <Image
-                    src="/images/storefront.jpg"
-                    alt="the usual: espresso fascia with the logo and ‘regulars welcome.’ on the window, regulars at the long table"
-                    fill
-                    preload
-                    quality={90}
-                    sizes="(min-width: 1440px) 1344px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 32px)"
-                    className="object-cover object-[22%_50%]"
-                  />
-                </Parallax>
-              </div>
+      <div className="relative mt-12 md:mt-16">
+        <OpenOutImage>
+          <figure className="relative aspect-square bg-toast sm:aspect-[16/10] lg:aspect-[16/8]">
+            <div data-media className="absolute inset-0 will-change-transform">
+              <Image
+                src="/images/storefront.jpg"
+                alt="the usual: espresso fascia with the logo and ‘regulars welcome.’ on the window, regulars at the long table"
+                fill
+                preload
+                quality={90}
+                sizes="100vw"
+                className="object-cover object-[22%_50%]"
+              />
             </div>
           </figure>
-        </ScrollTilt>
-        <Reveal variant="zoom" delay={700} className="absolute -top-8 right-4 z-10 md:-top-10 md:right-14">
-          <ProteinBadge className="w-28 text-[12px] md:w-48 md:text-[19px]" />
-        </Reveal>
-      </Container>
+        </OpenOutImage>
+        <Container className="pointer-events-none absolute inset-x-0 top-0">
+          <Reveal variant="zoom" delay={700} className="absolute -top-8 right-4 z-10 md:-top-10 md:right-14">
+            <ProteinBadge className="w-28 text-[12px] md:w-48 md:text-[19px]" />
+          </Reveal>
+        </Container>
+      </div>
     </section>
   );
 }
 
-export function Idea() {
+/** The idea in one breath: words light up as you scroll. */
+export function Statement() {
   return (
-    <section className="relative overflow-hidden py-20 md:py-32" aria-labelledby="idea-title">
-      <Container className="grid grid-cols-1 items-center gap-10 md:grid-cols-12 md:gap-8">
-        <div className="md:col-span-6">
-          <Reveal variant="fade">
-            <Eyebrow>The idea</Eyebrow>
-          </Reveal>
-          <Lines
-            id="idea-title"
-            className="t-headline mt-5"
-            lines={[
-              'A café for',
-              <>
-                <span className="accent">regulars</span>
-                <Dot />
-              </>,
-            ]}
-          />
-          <Reveal variant="left" delay={200}>
-            <p className="t-body-lg mt-8 max-w-[38ch] text-grind">
-              Everyone has a usual: the seat, the song, the order. the usual is where yours is remembered, made the same every time, and handed over with your name on it.
-            </p>
-            <ButtonLink href="/about" variant="outline" arrow className="mt-8">
-              Our story
-            </ButtonLink>
-          </Reveal>
-        </div>
-        <Reveal variant="right" delay={150} className="md:col-span-5 md:col-start-8">
-          <figure>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[18px]">
-              <Image src="/images/hand-off.jpg" alt="A barista hands a cup with a lime name sticker to a laughing regular at the counter" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover object-[30%_50%]" />
-            </div>
-            <figcaption className="mt-3 text-xs text-grind">The hand-off. Two hands, one name.</figcaption>
-          </figure>
+    <section className="py-24 md:py-40" aria-labelledby="statement-title">
+      <Container>
+        <Reveal variant="fade">
+          <Eyebrow className="text-center">The idea</Eyebrow>
+        </Reveal>
+        <FeelText
+          as="h2"
+          id="statement-title"
+          className="mx-auto mt-8 max-w-[20ch] text-center md:max-w-[34ch] font-display text-[clamp(2rem,6.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.03em]"
+          parts={[
+            { text: 'Chains serve everyone the same.' },
+            { text: 'We remember your usual.', accent: true, br: true },
+          ]}
+        />
+        <Reveal delay={150} className="mt-10 flex justify-center md:mt-14">
+          <ButtonLink href="/about" variant="outline" arrow>
+            Our story
+          </ButtonLink>
         </Reveal>
       </Container>
     </section>

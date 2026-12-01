@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CountUp } from '@/components/motion/CountUp';
 import { Lines } from '@/components/motion/Lines';
 import { Reveal } from '@/components/motion/Reveal';
-import { ScrollMarquee } from '@/components/motion/ScrollMarquee';
+import { VelocityMarquee } from '@/components/motion/VelocityMarquee';
 import { Tilt3D } from '@/components/motion/Tilt3D';
 import { ButtonLink } from '@/components/ui/Button';
 import { inr } from '@/lib/format';
@@ -71,8 +71,8 @@ export function Protein() {
       </Container>
 
       <div className="mt-20 space-y-2 pb-6 text-milk md:mt-28">
-        <ScrollMarquee items={['35g+ protein', 'every roll', '100% veg']} />
-        <ScrollMarquee items={['pre-order by 11', 'lunch by 1', 'ready in 6 min']} reverse muted />
+        <VelocityMarquee items={['35g+ protein', 'every roll', '100% veg']} />
+        <VelocityMarquee items={['pre-order by 11', 'lunch by 1', 'ready in 6 min']} reverse muted duration={46} />
       </div>
     </section>
   );

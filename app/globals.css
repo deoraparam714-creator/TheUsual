@@ -385,3 +385,96 @@ textarea,
     opacity: 0.86;
   }
 }
+
+/* ── Tally scene: pinned with CSS sticky, scrubbed by GSAP ───────────────── */
+.tally-scene {
+  height: 420vh;
+}
+.tally-scene__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.tally-scene__visits {
+  min-height: 9rem;
+}
+@media (min-width: 768px) {
+  .tally-scene__visits {
+    min-height: 14rem;
+  }
+}
+.tally-scene__visit {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+}
+/* No JS or reduced motion: no pin, the tally is drawn and the five visits read as a list. */
+html:not(.js) .tally-scene,
+html:not(.js) .tally-scene__stage {
+  height: auto;
+  position: static;
+}
+html:not(.js) .tally-scene__visit {
+  position: static;
+  margin-top: 2rem;
+}
+html:not(.js) .tally-scene__track {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tally-scene,
+  .tally-scene__stage {
+    height: auto;
+    position: static;
+  }
+  .tally-scene__visit {
+    position: static;
+    margin-top: 2rem;
+  }
+  .tally-scene__track {
+    display: none;
+  }
+}
+
+/* Open-out hero image: start inset so there is no flash before GSAP takes over. */
+html.js .open-out {
+  clip-path: inset(0px 16px 0px 16px round 18px);
+}
+@media (min-width: 768px) {
+  html.js .open-out {
+    clip-path: inset(0px 32px 0px 32px round 18px);
+  }
+}
+@media (min-width: 1280px) {
+  html.js .open-out {
+    clip-path: inset(0px 48px 0px 48px round 18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js .open-out {
+    clip-path: none;
+  }
+}
+
+/* Home: reveals arrive out of a soft blur. */
+html.js .home-motion .reveal {
+  filter: blur(6px);
+  transition:
+    opacity 1.1s var(--ease-out-expo),
+    transform 1.3s var(--ease-out-expo),
+    filter 1.1s var(--ease-out-expo);
+  transition-delay: var(--delay, 0ms);
+}
+html.js .home-motion .reveal.is-in {
+  filter: none;
+}
+html:not(.js) .home-motion .reveal {
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js .home-motion .reveal {
+    filter: none;
+  }
+}
