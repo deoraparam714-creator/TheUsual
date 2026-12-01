@@ -1,0 +1,28 @@
+{
+  "name": "the-usual-pitch-film",
+  "private": true,
+  "version": "1.0.0",
+  "description": "the usual. investor pitch film (Remotion)",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "vo": "python3 audio/scripts/make_vo.py",
+    "score": "python3 audio/scripts/make_score.py",
+    "render": "remotion render src/index.ts PitchFilm out/visual-master.mp4 --codec=h264 --crf=16 --muted",
+    "still": "remotion still src/index.ts PitchFilm",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/fonts": "^4.0.548",
+    "@remotion/layout-utils": "^4.0.548",
+    "@remotion/media": "4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

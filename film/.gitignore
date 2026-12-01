@@ -1,0 +1,12 @@
+node_modules
+out/stills
+out/*.log
+out/visual-master.mp4
+# Intermediate audio: regenerate with `npm run vo` / `npm run score` / audio/scripts/mix.py
+audio/vo/*.wav
+audio/score/*.wav
+audio/mix/*.wav
+# Only the primary film is committed; the other versions rebuild from the stems (see README).
+deliverables/*
+!deliverables/the-usual-pitch-film.mp4
+out/*.jpg

@@ -1,0 +1,276 @@
+{
+  "_about": "Single source of truth for the narration. `text` is the caption (and what a founder reads); `say` is the TTS spelling when it differs (numbers, currency). `pause` is silence after the line, in seconds. `leadIn` is silence before a scene's first line. Timing for the film is generated from this file by audio/scripts/make_vo.py into src/data/timing.json.",
+  "openingSilence": 1.7,
+  "endHold": 4.2,
+  "scenes": [
+    {
+      "id": "s01",
+      "title": "The opening hook",
+      "leadIn": 0,
+      "lines": [
+        {
+          "id": "s01a",
+          "text": "Lunch is one of the most predictable purchases in a young professional's day.",
+          "pause": 0.55
+        },
+        {
+          "id": "s01b",
+          "text": "Yet in India, finding something affordable, filling and trustworthy enough to eat every day is still surprisingly difficult.",
+          "pause": 0.9
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "title": "The problem",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s02a",
+          "text": "Fast food is convenient, but you're hungry again by four.",
+          "pause": 0.4
+        },
+        {
+          "id": "s02b",
+          "text": "Health food can cost ₹300 a meal.",
+          "say": "Health food can cost three hundred rupees a meal.",
+          "pause": 0.4
+        },
+        {
+          "id": "s02c",
+          "text": "Tiffins feel familiar, but you never see the kitchen.",
+          "pause": 0.6
+        },
+        {
+          "id": "s02d",
+          "text": "The gap is the everyday meal.",
+          "pause": 1.1
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "title": "The brand reveal",
+      "leadIn": 0.5,
+      "lines": [
+        {
+          "id": "s03a",
+          "text": "We're building the usual.",
+          "pause": 0.7
+        },
+        {
+          "id": "s03b",
+          "text": "Home-style vegetarian food, designed to become your everyday lunch.",
+          "pause": 0.45
+        },
+        {
+          "id": "s03c",
+          "text": "Familiar ingredients, every one printed on the envelope.",
+          "pause": 0.45
+        },
+        {
+          "id": "s03d",
+          "text": "Around 35 grams of protein by our calculation, pending lab verification.",
+          "say": "Around thirty-five grams of protein by our calculation, pending lab verification.",
+          "pause": 0.45
+        },
+        {
+          "id": "s03e",
+          "text": "Starting at ₹179.",
+          "say": "Starting at one hundred and seventy-nine rupees.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "title": "How the business works",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s04a",
+          "text": "Customers pre-order directly on WhatsApp, by nine.",
+          "pause": 0.45
+        },
+        {
+          "id": "s04b",
+          "text": "We cook fresh, pack each lunch with a name on it, and deliver by twelve-thirty.",
+          "pause": 0.5,
+          "say": "We cook fresh, pack each lunch with a name on it, and deliver by twelve thirty."
+        },
+        {
+          "id": "s04c",
+          "text": "Knowing demand in advance should help us plan production, limit waste, and own the customer relationship.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s05",
+      "title": "Market opportunity",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s05a",
+          "text": "Cloud kitchens in India are projected to reach ₹24,500 crore by 2030.",
+          "say": "Cloud kitchens in India are projected to reach twenty-four thousand five hundred crore rupees by twenty thirty.",
+          "pause": 0.55
+        },
+        {
+          "id": "s05b",
+          "text": "Our first market is walkable: about 4,000 people across our building, Mesa and WeWork.",
+          "say": "Our first market is walkable: about four thousand people across our building, Mesa, and WeWork.",
+          "pause": 0.45
+        },
+        {
+          "id": "s05c",
+          "text": "One in ten tries us. Three in ten of those become regulars. That's about thirty orders a day.",
+          "pause": 0.5
+        },
+        {
+          "id": "s05d",
+          "text": "Prove one cluster. Then replicate it.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s06",
+      "title": "Early validation",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s06a",
+          "text": "At our first tasting, eleven guests rated the food nine out of ten.",
+          "pause": 0.35
+        },
+        {
+          "id": "s06b",
+          "text": "The cold coffee scored a unanimous ten.",
+          "pause": 0.6
+        },
+        {
+          "id": "s06c",
+          "text": "That's encouraging. But a free dinner proves taste, not willingness to pay.",
+          "pause": 0.45
+        },
+        {
+          "id": "s06d",
+          "text": "Our next test is paid demand, and repeat behaviour.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s07",
+      "title": "The economics",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s07a",
+          "text": "Distribution is central to our economics.",
+          "pause": 0.45
+        },
+        {
+          "id": "s07b",
+          "text": "Our model estimates that every ₹100 of direct sales keeps ₹48 in order-level contribution.",
+          "say": "Our model estimates that every hundred rupees of direct sales keeps forty-eight in order-level contribution.",
+          "pause": 0.5
+        },
+        {
+          "id": "s07c",
+          "text": "Through an aggregator, even priced 20% higher, every ₹100 keeps just ₹18.",
+          "say": "Through an aggregator, even priced twenty percent higher, every hundred keeps just eighteen.",
+          "pause": 0.55
+        },
+        {
+          "id": "s07d",
+          "text": "Owning the relationship also opens the Usual Pass, office group orders and add-ons.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s08",
+      "title": "Capital-efficient execution",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s08a",
+          "text": "We're not starting with an expensive outlet.",
+          "pause": 0.4
+        },
+        {
+          "id": "s08b",
+          "text": "We're starting with a ₹22,000 pilot, from a home kitchen.",
+          "say": "We're starting with a twenty-two-thousand-rupee pilot, from a home kitchen.",
+          "pause": 0.5
+        },
+        {
+          "id": "s08c",
+          "text": "We scale only when the evidence earns it: paid orders, reorders, ratings, verified protein, and food cost.",
+          "pause": 0.5
+        },
+        {
+          "id": "s08d",
+          "text": "A cloud kitchen comes next. A café comes last.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s09",
+      "title": "The founding team",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s09a",
+          "text": "Param Deora leads product, kitchen and recipes, and grew up inside a family food business.",
+          "pause": 0.45
+        },
+        {
+          "id": "s09b",
+          "text": "Harsh Dubey leads operations, marketing and technology, and has led marketing at a café.",
+          "pause": 1.0
+        }
+      ]
+    },
+    {
+      "id": "s10",
+      "title": "The closing conviction",
+      "leadIn": 0.2,
+      "lines": [
+        {
+          "id": "s10a",
+          "text": "We're not trying to win every food occasion.",
+          "pause": 0.35
+        },
+        {
+          "id": "s10b",
+          "text": "We're starting with the one that comes back every day.",
+          "pause": 0.6
+        },
+        {
+          "id": "s10c",
+          "text": "Because the strongest sign of an everyday food brand isn't a customer who orders once.",
+          "pause": 0.35
+        },
+        {
+          "id": "s10d",
+          "text": "It's a customer who stops asking what's for lunch.",
+          "pause": 1.4
+        },
+        {
+          "id": "s10e",
+          "text": "That's what we're building.",
+          "pause": 0.5
+        },
+        {
+          "id": "s10f",
+          "text": "The usual.",
+          "pause": 0
+        }
+      ]
+    }
+  ]
+}
