@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'the usual — Order ahead',
     short_name: 'the usual',
-    description: 'Order your usual ahead. Coffee, rolls & bowls in Bengaluru.',
+    description: 'Order your usual ahead: home-style, high-protein lunch in Bengaluru.',
     start_url: '/order',
     scope: '/',
     display: 'standalone',

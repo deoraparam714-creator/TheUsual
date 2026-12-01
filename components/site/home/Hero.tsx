@@ -1,96 +1,114 @@
-import Image from 'next/image';
 import { ProteinBadge } from '@/components/brand/ProteinBadge';
+import { FeelText } from '@/components/motion/FeelText';
 import { Lines } from '@/components/motion/Lines';
 import { Reveal } from '@/components/motion/Reveal';
-import { FeelText } from '@/components/motion/FeelText';
-import { OpenOutImage } from '@/components/motion/OpenOutImage';
 import { ButtonLink } from '@/components/ui/Button';
 import { Container, Dot, Eyebrow } from '../Section';
 
+const PROOF = ['Home-style recipes', '35g+ protein in every roll', 'Pre-order by 11, lunch by 1'];
+
+/** Problem and answer, in the first screen: lunch for people who don't have time for bad lunch. */
 export function Hero() {
   return (
-    <section className="relative pt-28 md:pt-40" aria-labelledby="hero-title">
-      <Container>
+    <section className="relative flex min-h-[100svh] flex-col pt-28 md:pt-40" aria-labelledby="hero-title">
+      <Container className="relative flex flex-1 flex-col">
+        <Reveal variant="fade">
+          <Eyebrow>For students &amp; office-goers at Mesa, Bengaluru</Eyebrow>
+        </Reveal>
         <Lines
           as="h1"
           id="hero-title"
-          className="t-display"
+          className="t-display mt-6 md:mt-8"
           delay={120}
           stagger={110}
           lines={[
-            'Everyone',
+            'Lunch that',
             <>
-              has a <span className="accent">usual</span>
+              feels like <span className="accent">home</span>
               <Dot />
             </>,
           ]}
         />
 
         <div className="mt-8 grid grid-cols-1 items-end gap-6 md:mt-12 md:grid-cols-12">
-          <Reveal delay={350} className="md:col-span-6">
-            <p className="t-body-lg max-w-[36ch] text-grind">
-              Coffee, high-protein paneer rolls &amp; bowls at Mesa, Bengaluru. Pre-order by 11, lunch by 1, your name on the cup.
+          <Reveal delay={350} className="md:col-span-7">
+            <p className="t-body-lg max-w-[44ch] text-grind">
+              Canteen food that tastes the same every day. Sandwiches that leave you hungry by 3. We fix lunch: tasty, high-protein, home-style rolls and bowls, made fresh and ready when you are.
             </p>
           </Reveal>
-          <Reveal delay={450} className="flex gap-3 md:col-span-6 md:justify-end">
-            <ButtonLink href="/menu" variant="espresso" arrow>
-              See the menu
+          <Reveal delay={450} className="flex flex-wrap gap-3 md:col-span-5 md:justify-end">
+            <ButtonLink href="/order" variant="espresso" arrow>
+              Order lunch
             </ButtonLink>
-            <ButtonLink href="/#find-us" variant="outline">
-              Find us
+            <ButtonLink href="/menu" variant="outline">
+              See the menu
             </ButtonLink>
           </Reveal>
         </div>
-      </Container>
 
-      <div className="relative mt-12 md:mt-16">
-        <OpenOutImage>
-          <figure className="relative aspect-square bg-toast sm:aspect-[16/10] lg:aspect-[16/8]">
-            <div data-media className="absolute inset-0 will-change-transform">
-              <Image
-                src="/images/storefront.jpg"
-                alt="the usual: espresso fascia with the logo and ‘regulars welcome.’ on the window, regulars at the long table"
-                fill
-                preload
-                quality={90}
-                sizes="100vw"
-                className="object-cover object-[22%_50%]"
-              />
-            </div>
-          </figure>
-        </OpenOutImage>
-        <Container className="pointer-events-none absolute inset-x-0 top-0">
-          <Reveal variant="zoom" delay={700} className="absolute -top-8 right-4 z-10 md:-top-10 md:right-14">
-            <ProteinBadge className="w-28 text-[12px] md:w-48 md:text-[19px]" />
-          </Reveal>
-        </Container>
-      </div>
+        <ul className="mt-auto grid grid-cols-1 gap-3 border-t border-line pb-8 pt-6 sm:grid-cols-3 md:pb-12" aria-label="What you get">
+          {PROOF.map((p, i) => (
+            <Reveal as="li" key={p} delay={600 + i * 100} className="flex items-center gap-3 text-[0.9375rem] font-medium">
+              <span className="dot !ml-0" aria-hidden />
+              {p}
+            </Reveal>
+          ))}
+        </ul>
+
+        <Reveal variant="zoom" delay={700} className="pointer-events-none absolute right-4 top-[38%] hidden md:block lg:right-12 lg:top-[30%]">
+          <ProteinBadge className="w-40 text-[16px] lg:w-48 lg:text-[19px]" />
+        </Reveal>
+      </Container>
     </section>
   );
 }
 
-/** The idea in one breath: words light up as you scroll. */
-export function Statement() {
+const ANSWERS = [
+  { n: '01', t: 'Tasty', d: 'Home-style recipes we’d happily eat every day. Ghee roast, makhani, chipotle: flavour first, always.' },
+  { n: '02', t: 'High-protein', d: '80–100g of paneer and 35g+ protein in every roll. Lunch that carries you through the afternoon, not into a nap.' },
+  { n: '03', t: 'Homely', d: 'Made fresh, the same way every time, priced for every day. Your name on the cup, your order remembered.' },
+];
+
+/** The story: the 1 pm problem, then our answer. */
+export function Story() {
   return (
-    <section className="py-24 md:py-40" aria-labelledby="statement-title">
+    <section className="py-24 md:py-40" aria-labelledby="story-title">
       <Container>
         <Reveal variant="fade">
-          <Eyebrow className="text-center">The idea</Eyebrow>
+          <Eyebrow>The 1 pm problem</Eyebrow>
         </Reveal>
         <FeelText
           as="h2"
-          id="statement-title"
-          className="mx-auto mt-8 max-w-[20ch] text-center md:max-w-[34ch] font-display text-[clamp(2rem,6.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.03em]"
+          id="story-title"
+          className="mt-8 max-w-[24ch] font-display text-[clamp(1.875rem,5.6vw,4.5rem)] font-extrabold leading-[1.04] tracking-[-0.03em]"
           parts={[
-            { text: 'Chains serve everyone the same.' },
-            { text: 'We remember your usual.', accent: true, br: true },
+            { text: 'Between classes and calls, lunch becomes whatever is closest. Greasy, pricey, or gone in ten minutes and hungry again by four.' },
+            { text: 'You deserve a lunch you look forward to.', accent: true, br: true },
           ]}
         />
-        <Reveal delay={150} className="mt-10 flex justify-center md:mt-14">
-          <ButtonLink href="/about" variant="outline" arrow>
-            Our story
-          </ButtonLink>
-        </Reveal>
+
+        <div className="mt-20 md:mt-32">
+          <Reveal variant="fade">
+            <Eyebrow>Our answer</Eyebrow>
+          </Reveal>
+          <ol className="mt-8 grid grid-cols-1 border-t border-line md:grid-cols-3">
+            {ANSWERS.map((a, i) => (
+              <Reveal as="li" key={a.t} delay={i * 120} className="border-b border-line py-8 md:border-b-0 md:border-r md:px-8 md:py-10 md:first:pl-0 md:last:border-r-0">
+                <p className="t-label text-grind">{a.n}</p>
+                <h3 className="t-title mt-4">
+                  {a.t}
+                  <Dot />
+                </h3>
+                <p className="mt-4 max-w-[34ch] text-grind">{a.d}</p>
+              </Reveal>
+            ))}
+          </ol>
+          <Reveal delay={200} className="mt-10 md:mt-14">
+            <ButtonLink href="/about" variant="outline" arrow>
+              Why we started
+            </ButtonLink>
+          </Reveal>
+        </div>
       </Container>
     </section>
   );

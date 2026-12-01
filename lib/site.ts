@@ -7,13 +7,13 @@ export const site = {
   // Fixed at build time. Set NEXT_PUBLIC_SITE_URL to your live address (e.g. your Railway URL, later your own domain).
   url: process.env.NEXT_PUBLIC_SITE_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : 'http://localhost:3000'),
   tagline: 'Everyone has a usual.',
-  descriptor: 'Coffee, rolls & bowls',
+  descriptor: 'Home-style, high-protein lunch',
   signOff: 'Same time tomorrow?',
   city: 'Bengaluru',
   campus: 'Mesa',
   protein: '35g+ protein in every roll',
   description:
-    'the usual: coffee, high-protein paneer rolls and bowls at Mesa, Bengaluru. 35g+ protein in every roll, 100% vegetarian. Takeaway from RJ Twin Building or pre-order at Mesa, your name on the cup.',
+    'the usual makes tasty, high-protein, home-style lunch for students and office-goers at Mesa, Bengaluru: paneer rolls with 35g+ protein, bowls and coffee. 100% vegetarian. Pre-order by 11, lunch by 1.',
   // Contact links only appear on the site once these are filled in.
   email: '' as string,
   instagram: { handle: '' as string, url: '' as string },

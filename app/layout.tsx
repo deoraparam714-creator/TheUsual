@@ -12,12 +12,12 @@ const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat', display: 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: 'the usual — Coffee & 35g+ protein rolls at Mesa, Bengaluru',
+    default: 'the usual — Home-style, high-protein lunch at Mesa, Bengaluru',
     template: '%s — the usual',
   },
   description: site.description,
   applicationName: 'the usual',
-  keywords: ['the usual', 'the usual café', 'the usual Mesa', 'the usual Bengaluru', 'high protein rolls', 'paneer rolls', 'protein paneer roll', 'Mesa School of Business café', 'RJ Twin Building', 'coffee Bengaluru', 'vegetarian café Bengaluru'],
+  keywords: ['the usual', 'the usual café', 'the usual Mesa', 'the usual Bengaluru', 'homely lunch Bengaluru', 'healthy lunch for office goers', 'student lunch Mesa', 'high protein lunch', 'high protein rolls', 'paneer rolls', 'protein paneer roll', 'Mesa School of Business café', 'RJ Twin Building', 'coffee Bengaluru', 'vegetarian café Bengaluru'],
   authors: [{ name: 'the usual' }],
   creator: 'the usual',
   category: 'food',

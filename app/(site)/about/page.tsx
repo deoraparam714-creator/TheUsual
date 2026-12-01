@@ -67,15 +67,15 @@ export default function AboutPage() {
               <Eyebrow>Our story</Eyebrow>
             </Reveal>
             <h2 id="story-title" className="t-headline reveal-left mt-5 max-w-[12ch]">
-              Somewhere to land<Dot />
+              Lunch, fixed<Dot />
             </h2>
           </div>
           <Reveal variant="right" className="space-y-5 md:col-span-6 md:col-start-7">
             <p className="t-body-lg">
-              the usual is a neighbourhood café for coffee, rolls and bowls, made for students and young professionals at Mesa in Bengaluru who need somewhere to land between classes, calls and catch-ups.
+              We kept seeing the same thing at Mesa: students and office-goers skipping lunch, or settling for whatever was closest. Greasy canteen plates, sad sandwiches, salads that left you hungry by four. Nothing that tasted like home.
             </p>
             <p className="t-body-lg text-grind">
-              Chains serve everyone the same. We turn customers into regulars: your name on the cup, your order remembered, your tally on the wall. And because lunch should actually keep you going, every roll carries 35g+ protein from 80–100g of high-protein paneer.
+              So we made the lunch we wanted: tasty, home-style rolls and bowls with 35g+ protein from 80–100g of paneer in every roll, priced for every day and ready by 1. And because the best lunch is the one you don’t have to think about, we remember your usual: your name on the cup, your order saved, your tally on the wall.
             </p>
             <div className="flex flex-wrap gap-3 pt-3">
               <ButtonLink href="/menu" variant="espresso" arrow>

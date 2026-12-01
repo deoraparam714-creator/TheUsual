@@ -22,7 +22,7 @@ export function SiteFooter() {
               <span className="dot" aria-hidden />
             </p>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-milk/60">
-              {site.descriptor} at {site.campus}, {site.city}. 35g+ protein in every roll. Pre-order by 11, lunch by 1.
+              {site.descriptor} for students and office-goers at {site.campus}, {site.city}. 35g+ protein in every roll. Pre-order by 11, lunch by 1.
             </p>
           </div>
 
