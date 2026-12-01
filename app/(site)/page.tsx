@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { MerchTeaser } from '@/components/site/Merch';
-import { Hero, Story } from '@/components/site/home/Hero';
+import { Hero } from '@/components/site/home/Hero';
+import { LunchOptions } from '@/components/site/home/LunchOptions';
 import { MenuRail } from '@/components/site/home/MenuRail';
 import { FindUs } from '@/components/site/home/More';
 import { Protein } from '@/components/site/home/Protein';
@@ -15,7 +16,7 @@ export default function HomePage() {
     <div className="home-motion">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd()) }} />
       <Hero />
-      <Story />
+      <LunchOptions />
       <TallyScene />
       <Protein />
       <MenuRail />

@@ -478,3 +478,13 @@ html:not(.js) .home-motion .reveal {
     filter: none;
   }
 }
+
+/* Hero prints: hidden until GSAP deals them in (shown as a static fan without JS or with reduced motion). */
+html.js .hero-print {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js .hero-print {
+    opacity: 1;
+  }
+}
