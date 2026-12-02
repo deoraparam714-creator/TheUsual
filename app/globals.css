@@ -388,7 +388,7 @@ textarea,
 
 /* ── Tally scene: pinned with CSS sticky, scrubbed by GSAP ───────────────── */
 .tally-scene {
-  height: 420vh;
+  height: 320vh;
 }
 .tally-scene__stage {
   position: sticky;

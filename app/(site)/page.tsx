@@ -17,9 +17,9 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd()) }} />
       <Hero />
       <LunchOptions />
-      <TallyScene />
       <Protein />
       <MenuRail />
+      <TallyScene />
       <FindUs />
       <MerchTeaser />
       <SignOff pop />
