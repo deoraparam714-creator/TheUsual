@@ -5,14 +5,15 @@ import { Captions } from './components/Captions';
 import { type SceneId, sceneFrom, sceneLen } from './lib/timing';
 import { S01Hook } from './scenes/S01Hook';
 import { S02Problem } from './scenes/S02Problem';
-import { S03Reveal } from './scenes/S03Reveal';
-import { S04Model } from './scenes/S04Model';
-import { S05Market } from './scenes/S05Market';
-import { S06Validation } from './scenes/S06Validation';
-import { S07Economics } from './scenes/S07Economics';
-import { S08Execution } from './scenes/S08Execution';
-import { S09Team } from './scenes/S09Team';
-import { S10Close } from './scenes/S10Close';
+import { S03WhyNow } from './scenes/S03WhyNow';
+import { S04Reveal } from './scenes/S04Reveal';
+import { S05Clean } from './scenes/S05Clean';
+import { S06Model } from './scenes/S06Model';
+import { S07Validation } from './scenes/S07Validation';
+import { S08Economics } from './scenes/S08Economics';
+import { S09Market } from './scenes/S09Market';
+import { S10Team } from './scenes/S10Team';
+import { S11Close } from './scenes/S11Close';
 
 export type PitchFilmProps = {
   /** Burn in subtitles (the master ships clean, with captions as .srt/.vtt sidecars). */
@@ -24,14 +25,15 @@ export type PitchFilmProps = {
 const SCENES: [SceneId, React.FC][] = [
   ['s01', S01Hook],
   ['s02', S02Problem],
-  ['s03', S03Reveal],
-  ['s04', S04Model],
-  ['s05', S05Market],
-  ['s06', S06Validation],
-  ['s07', S07Economics],
-  ['s08', S08Execution],
-  ['s09', S09Team],
-  ['s10', S10Close],
+  ['s03', S03WhyNow],
+  ['s04', S04Reveal],
+  ['s05', S05Clean],
+  ['s06', S06Model],
+  ['s07', S07Validation],
+  ['s08', S08Economics],
+  ['s09', S09Market],
+  ['s10', S10Team],
+  ['s11', S11Close],
 ];
 
 /** Frames a scene stays mounted after the next one starts, so the next can transition over it. */

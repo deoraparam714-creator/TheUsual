@@ -1,6 +1,6 @@
 # the usual. — Investor pitch film
 
-A 2:59 investor pitch film, built as an editable motion-graphics project in **Remotion** (React + TypeScript), with an original score and a synthetic narration that can be swapped for the founders' own voice.
+A 2:55 investor pitch film (v2, from pitch v6 in `../pitch/`), built as an editable motion-graphics project in **Remotion** (React + TypeScript), with an original score and a synthetic narration that can be swapped for the founders' own voice.
 
 - **Watch:** `deliverables/the-usual-pitch-film.mp4`
 - **Read first:** [`PRODUCTION_NOTES.md`](PRODUCTION_NOTES.md) (fact audit, deck inconsistencies, caveats) and [`SCRIPT.md`](SCRIPT.md) (recording script with timecodes)
@@ -13,7 +13,7 @@ src/
   data/timing.json      generated: when every line starts (the picture is cut to this)
   brand/                tokens (colour, type, grid, easing), fonts, official logo vectors
   components/           Scene (transitions), Reveal/Words (masked type), Photo, Count, Dot, Tally, Captions
-  scenes/               S01Hook … S10Close, one file per scene; handoff.ts shares positions across cuts
+  scenes/               S01Hook … S11Close, one file per scene; handoff.ts shares positions across cuts
   PitchFilm.tsx         master timeline
 audio/
   scripts/make_vo.py    narration (Kokoro TTS) + timing.json + captions
@@ -34,6 +34,7 @@ python3 audio/scripts/mix.py af_heart --mux out/visual-master.mp4 deliverables/t
 python3 audio/scripts/mix.py am_michael --mux out/visual-master.mp4 deliverables/the-usual-pitch-film_alt-voice-michael.mp4
 python3 audio/scripts/mix.py score-only --mux out/visual-master.mp4 deliverables/the-usual-pitch-film_score-only.mp4
 node scripts/stills.mjs 30 900 2400  # review stills -> out/stills/
+python3 scripts/script_md.py         # rewrite SCRIPT.md from narration + timing
 ```
 
 If Remotion can't download its browser, point it at an installed Chrome headless shell with `--browser-executable=…` (or `REMOTION_BROWSER=…` for `stills.mjs`).

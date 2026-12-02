@@ -37,14 +37,15 @@ SR = 24000
 
 # Indian names and terms espeak gets wrong. Values are Kokoro (misaki-style) IPA.
 OVERRIDES = {
-    "en-us": {"Param": "pˈʌɹəm", "Deora": "dˈeɪoʊɹə", "Dubey": "dˈuːbeɪ"},
-    "en-gb": {"Param": "pˈʌɹəm", "Deora": "dˈeɪəʊɹə", "Dubey": "dˈuːbeɪ"},
+    "en-us": {"Param": "pˈʌɹəm", "Deora": "dˈeɪoʊɹə", "Dubey": "dˈuːbeɪ", "lakh": "lˈɑːk", "FSSAI": "ˌɛf ˌɛs ˌɛs ˌeɪ ˈaɪ"},
+    "en-gb": {"Param": "pˈʌɹəm", "Deora": "dˈeɪəʊɹə", "Dubey": "dˈuːbeɪ", "lakh": "lˈɑːk", "FSSAI": "ˌɛf ˌɛs ˌɛs ˌeɪ ˈaɪ"},
 }
 
 
 def phonemes_for(k: Kokoro, text: str, lang: str) -> str:
     """Phonemise, swapping in hand-written IPA for the override words."""
     table = OVERRIDES.get(lang, {})
+    text = text.replace("’", "'")  # typographic apostrophes confuse the phonemiser
     out = k.tokenizer.phonemize(text, lang)
     for word, ipa in table.items():
         if word in text:

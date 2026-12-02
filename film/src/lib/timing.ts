@@ -1,6 +1,6 @@
 import timing from '../data/timing.json';
 
-export type SceneId = 's01' | 's02' | 's03' | 's04' | 's05' | 's06' | 's07' | 's08' | 's09' | 's10';
+export type SceneId = 's01' | 's02' | 's03' | 's04' | 's05' | 's06' | 's07' | 's08' | 's09' | 's10' | 's11';
 
 export const FPS = timing.fps;
 export const DURATION = timing.durationInFrames;

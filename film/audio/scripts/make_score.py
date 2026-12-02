@@ -1,12 +1,13 @@
 """Original score for the film, synthesised from scratch (no samples, no third-party audio).
 
 Arc, keyed to src/data/timing.json:
-  hook + problem   sparse, low-passed pad in B minor; a single bell-like note on "Lunch."
-  brand reveal     the filter opens, the harmony lifts to G and D, an electric-piano figure enters
-  business model   gentle momentum: plucked arpeggio, soft pulse and sub (84 bpm)
-  validation       pulse drops out (a calm, honest moment), then returns for the economics
-  team             pad and piano only
-  close            G - Asus4 - A, resolving to D(add9) exactly on the logo
+  hook, problem, why now   sparse, low-passed pad in B minor; a single bell-like note on "Lunch."
+  reveal + clean standard  the filter opens, the harmony lifts to G and D, an electric-piano figure enters
+  how it works             gentle momentum: plucked arpeggio, soft pulse and sub (84 bpm)
+  validation               pulse drops out (a calm, honest moment)
+  economics + market       momentum returns
+  capital + team           pad and piano only
+  close                    G - Asus4 - A, resolving to D(add9) exactly on "The usual."
 
     python make_score.py        -> audio/score/score.wav (48 kHz stereo)
 """
@@ -210,42 +211,44 @@ def pulse(t0: float, t1: float, gain_k: float, gain_s: float, roots: list[tuple[
 
 # ---------- arrangement ----------
 s = scene
-reveal = line["s03a"]["start"]
-logo_final = line["s10f"]["start"]
+reveal = line["s04a"]["start"]
+logo_final = line["s11c"]["start"]
 
-# Hook + problem: sparse and low.
-chords(["Bm9", "Gmaj7", "D/F#", "Em9"], 0.0, s["s02"]["start"] + 1.5, 0.08, 0.55)
-chords(["Bm9", "Gmaj7", "Em9"], s["s02"]["start"] + 1.5, reveal - 0.2, 0.12, 0.6)
-add(ep_note(hz("F#5"), 5.0), 0.35, 0.16, pan=-0.1)   # first word: "Lunch."
-add(ep_note(hz("B4"), 5.0), 0.38, 0.10, pan=0.1)
-add(ep_note(hz("D5"), 4.0), line["s02d"]["start"], 0.10)  # "The gap is the everyday meal."
+# Hook, problem, why now: sparse and low, a little more weight as the evidence lands.
+chords(["Bm9", "Gmaj7", "D/F#", "Em9"], 0.0, s["s03"]["start"], 0.08, 0.55)
+chords(["Bm9", "Gmaj7", "Em9", "A"], s["s03"]["start"], reveal - 0.2, 0.16, 0.6)
+add(ep_note(hz("F#5"), 5.0), 0.3, 0.16, pan=-0.1)   # first word: "Lunch."
+add(ep_note(hz("B4"), 5.0), 0.33, 0.10, pan=0.1)
+add(ep_note(hz("D5"), 4.0), line["s03d"]["start"] + 2.0, 0.10)  # "India's lunch is next."
 
-# Brand reveal: lift.
+# Brand reveal and the clean standard: lift.
 add(swell(2.2), reveal - 2.2, 0.035)
-rv = chords(["Gmaj9", "Dadd9", "A/C#", "Bm7"], reveal - 0.05, s["s04"]["start"], 0.42, 0.6)
+rv = chords(["Gmaj9", "Dadd9", "A/C#", "Bm7"], reveal - 0.05, s["s05"]["start"], 0.42, 0.6)
 add(ep_note(hz("A5"), 5.0), reveal - 0.02, 0.15, pan=0.15)
 add(ep_note(hz("D5"), 5.0), reveal, 0.12, pan=-0.15)
 arp(rv[1:], [0, 2, 3, 1, 2, 4, 3, 2], 0.06, lambda f: ep_note(f, 2.4), every=1.0)
+cl = chords(["Gmaj9", "Dadd9", "Em9", "A"], s["s05"]["start"], s["s06"]["start"], 0.45, 0.55)
+arp(cl, [0, 2, 1, 3], 0.07, lambda f: ep_note(f, 2.4), every=1.0)
 
-# Business: momentum (s04-s05), calm validation (s06), momentum (s07-s08).
-biz1 = chords(["Dadd9", "A/C#", "Bm7", "Gmaj9"] * 2, s["s04"]["start"], s["s06"]["start"], 0.5, 0.5)
+# Business: momentum for how it works, calm for validation, momentum for economics and market.
+biz1 = chords(["Dadd9", "A/C#", "Bm7", "Gmaj9"], s["s06"]["start"], s["s07"]["start"], 0.5, 0.5)
 arp(biz1, [0, 1, 2, 3, 2, 1, 3, 4], 0.10, pluck)
-pulse(s["s04"]["start"] + 1.0, s["s06"]["start"] + 0.3, 0.16, 0.012, biz1)
+pulse(s["s06"]["start"] + 0.8, s["s07"]["start"] + 0.3, 0.16, 0.012, biz1)
 
-calm = chords(["Gmaj7", "D/F#", "Em9"], s["s06"]["start"], s["s07"]["start"], 0.3, 0.55)
+calm = chords(["Gmaj7", "D/F#", "Em9"], s["s07"]["start"], s["s08"]["start"], 0.3, 0.55)
 arp(calm, [0, 2, 1, 3], 0.07, lambda f: ep_note(f, 3.0), every=2.0)
 
-add(swell(1.6), s["s07"]["start"] - 1.6, 0.025)
-biz2 = chords(["Dadd9", "A/C#", "Bm7", "Gmaj9"] * 2, s["s07"]["start"], s["s09"]["start"], 0.55, 0.5)
+add(swell(1.6), s["s08"]["start"] - 1.6, 0.025)
+biz2 = chords(["Dadd9", "A/C#", "Bm7", "Gmaj9"] * 2, s["s08"]["start"], s["s10"]["start"], 0.55, 0.5)
 arp(biz2, [0, 1, 2, 3, 4, 3, 2, 1], 0.10, pluck)
-pulse(s["s07"]["start"] + 0.2, s["s09"]["start"] + 0.2, 0.18, 0.014, biz2)
+pulse(s["s08"]["start"] + 0.2, s["s10"]["start"] + 0.2, 0.18, 0.014, biz2)
 
-# Team: pad and piano.
-team = chords(["Gmaj9", "Dadd9"], s["s09"]["start"], s["s10"]["start"], 0.35, 0.55)
+# Capital and team: pad and piano.
+team = chords(["Gmaj9", "Dadd9", "Em9"], s["s10"]["start"], s["s11"]["start"], 0.35, 0.55)
 arp(team, [0, 2, 3, 1], 0.08, lambda f: ep_note(f, 3.0), every=1.0)
 
 # Close: resolve onto the logo.
-close = chords(["Gmaj7", "Bm7", "Asus4", "A"], s["s10"]["start"], logo_final - 0.1, 0.3, 0.55)
+close = chords(["Gmaj7", "Bm7", "Asus4", "A"], s["s11"]["start"], logo_final - 0.1, 0.3, 0.55)
 arp(close[:2], [0, 2, 1, 3], 0.07, lambda f: ep_note(f, 3.0), every=2.0)
 add(swell(1.8), logo_final - 1.8, 0.03)
 for nname in CH["Dfinal"]:
@@ -279,10 +282,10 @@ st = st[:n_out]
 # Dynamic arc (dB): quiet open, build through the reveal into the business model,
 # breathe for validation and the team, resolve on the logo.
 arc = [
-    (0.0, -9), (s["s02"]["start"], -7.5), (reveal - 1.5, -6.5), (reveal + 1.0, -3.5),
-    (s["s04"]["start"] + 1.0, -2.5), (s["s05"]["start"] + 2.0, -1.5),
-    (s["s06"]["start"] + 1.0, -5.0), (s["s07"]["start"] + 1.0, -1.0), (s["s08"]["start"], -0.5),
-    (s["s09"]["start"] + 1.0, -5.0), (s["s10"]["start"] + 1.0, -4.5), (logo_final - 0.3, -3.5),
+    (0.0, -9), (s["s02"]["start"], -7.5), (s["s03"]["start"], -6.5), (reveal - 1.5, -6.0), (reveal + 1.0, -3.5),
+    (s["s05"]["start"], -3.0), (s["s06"]["start"] + 1.0, -2.0),
+    (s["s07"]["start"] + 1.0, -5.0), (s["s08"]["start"] + 1.0, -1.0), (s["s09"]["start"], -0.5),
+    (s["s10"]["start"] + 1.0, -5.0), (s["s11"]["start"] + 1.0, -4.5), (logo_final - 0.3, -3.5),
     (logo_final + 0.4, -0.5), (DUR, -1.0),
 ]
 tt = np.arange(n_out) / SR

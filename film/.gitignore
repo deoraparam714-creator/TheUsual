@@ -10,3 +10,4 @@ audio/mix/*.wav
 deliverables/*
 !deliverables/the-usual-pitch-film.mp4
 out/*.jpg
+__pycache__/

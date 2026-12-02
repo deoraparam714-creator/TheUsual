@@ -1,0 +1,19 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-12-02T23:12:00Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "the usual. — Investor Pitch",
+  "order": ["cover", "problem", "whynow", "solution", "howitworks", "traction", "economics", "competition", "gtm", "team", "market", "milestones", "close", "appx-costs", "appx-model", "appx-nutrition", "appx-sources", "appx-menu"],
+  "sections": {
+    "story": { "description": "The pitch: problem, solution, proof, economics, team and milestones.", "start": "cover" },
+    "appendix": { "description": "Costs, the money model, nutrition and claims, sources, and the menu.", "start": "appx-costs" }
+  },
+  "cover": "cover",
+  "faces": {
+    "bricolage-grotesque": { "family": "Bricolage Grotesque", "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" },
+    "inter": { "family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" },
+    "instrument-serif": { "family": "Instrument Serif", "href": "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }
+  },
+  "designSystems": []
+}
