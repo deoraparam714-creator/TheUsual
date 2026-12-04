@@ -1,6 +1,24 @@
 # Lunch, honestly.
 
-A clean, mobile-first research form: **9 quick questions, about 90 seconds**, on how students and office-goers in Bengaluru really do weekday lunch. It covers pain points, demographics, spending, ordering habits and preferences. Answers go to a private Supabase (PostgreSQL) database. At the end, people see how their lunch compares with others like them.
+A mobile-first **story game** that is really a research study: **9 questions, about 2 minutes**, on how students and office-goers in Bengaluru really do weekday lunch. It covers pain points, demographics, spending, ordering habits and preferences. Answers go to a private Supabase (PostgreSQL) database. At the end, people unlock a **lunch card** and see how their lunch compares with others like them.
+
+## How the game works
+
+- **One weekday, five chapters.** Full-screen chapter cards play between sections: *Morning* (8:30 AM), *The rewind* (last week), *Lunch hour* (1 PM), *After lunch* (2:30 PM) and *The wishlist* (7 PM). The sky colour, the sun's position and the buddy's mood change with the time of day. Each card moves on by itself after about 3 seconds; a tap, Continue, Enter or Escape skips it. Back skips chapter cards.
+- **A lunchbox buddy** stands in for the player. It wears the player's role (a cap for students, an ID badge for office-goers, headphones for work-from-home) and their diet mark (veg, egg or non-veg), and its face reacts to answers.
+- **Every question has its own graphic:**
+  - an illustrated Bengaluru map with tappable pins;
+  - a Monday–Friday plate tracker with stamps;
+  - a live printed receipt for the last lunch;
+  - a clock whose hands move to the chosen time;
+  - lunch "villains" for the pain question;
+  - a lunch box that fills up with the player's priorities;
+  - a coin stack for the budget.
+- **The header** shows an in-game clock and progress.
+- **Sound** (off by default, toggle in the header) and light **haptics** on Android. Both are skipped when the phone asks for reduced motion, and so are the animations.
+- **The ending:** confetti and a collectible **lunch card** that tilts under your finger. It shows a playful title from last week's lunches (for example *The Delivery Regular*), the buddy, the player's area, their week, their nemesis villain and their wishlist. The "You vs Bengaluru" comparison follows, then the share button ("Challenge a friend") and the opt-in.
+
+**The story never changes the data.** Every villain name is shown next to the plain answer, all villains are equally dramatic so none sounds "right", and the stored codes are exactly the same as in the plain form. The story layer lives in `lib/story.ts` and the illustrations in `components/art.tsx`.
 
 It is a **separate app** from the main website on purpose:
 - Respondents never see the brand's name, menu or idea, so answers aren't biased.
@@ -25,7 +43,7 @@ It is a **separate app** from the main website on purpose:
 **Short path:** if all five lunches last week were home food or skipped, screens 4–8 are replaced by one question, *"What would make you buy lunch on a weekday?"*. That keeps non-buyers out of the pain and price numbers. The short path is 5 screens.
 
 **End screen:**
-- **"You vs Bengaluru" card:** compares the person with their role group in their area, or their role group, or everyone. It only uses totals from at least 30 answers. Before that, it says "You're one of the first N".
+- **"You vs Bengaluru" card:** compares the person with their role group in their area, or their role group, or everyone. It only uses totals from at least 30 answers. Before that, it says "You're one of the first N" (or "the very first").
 - **Optional WhatsApp opt-in:** "Up for a 10-minute chat? We'll buy you lunch." It's stored in a **separate table** with no link to answers and only the date, never the time. It's hidden for under-18s.
 
 ---
@@ -40,7 +58,10 @@ It is a **separate app** from the main website on purpose:
 | Submit API (validation, honeypot, rate limit, idempotent insert, comparison) | `app/api/submit/route.ts` |
 | Opt-in API | `app/api/optin/route.ts` |
 | Shared request checks / Supabase client (server-only) | `lib/server/` |
-| The UI | `components/Quest.tsx`, `Questions.tsx`, `Screens.tsx`, `Chrome.tsx`, `ui.tsx` |
+| The UI | `components/Quest.tsx` (flow), `Questions.tsx` (screens), `Screens.tsx` (intro, saving, lunch card, results), `Scene.tsx` (chapter cards), `Chrome.tsx`, `ui.tsx` |
+| Story layer: chapters, in-game clock, villains, end-card titles | `lib/story.ts` |
+| Illustrations: buddy, map, skyline, villains, clock, coins | `components/art.tsx` |
+| Sound and haptics | `lib/client/sound.ts` |
 | Tables, security and the comparison function | `supabase/migrations/20261204120000_lunch_study.sql` |
 | Ready-made analysis queries | `supabase/analysis.sql` |
 | Unit tests / API + database test | `tests/schema.test.ts` / `scripts/integration-test.mts` |
@@ -185,18 +206,19 @@ Never stored with answers: names, phone numbers, emails, GPS, exact addresses or
 
 ## Test checklist
 
-Status from the build session on 4 Dec 2026, run on this code.
+Status from the build session on 4 Dec 2026, run on this code (57 Playwright checks across 4 runs).
 
 | Area | Check | Status |
 | --- | --- | --- |
 | Full path | All 9 screens; auto-advance only when a screen first completes; none when revisiting | ✅ Playwright, iPhone 13 |
+| Story | Chapter cards play in order, focus their title, move on by themselves, skip with Continue or Escape; short path skips the lunch and after-lunch chapters; lunch card shows the right title, villain and budget | ✅ |
 | Short path | All-home week → 5 screens; "Nothing" replaces other picks; stored correctly | ✅ Playwright, Pixel 7 |
 | Week tracker | Tap to tag, "Same every day", edit a day, live count | ✅ |
 | Limits | 2 feelings, 3 priorities, 4th blocked with message; server rejects too many | ✅ UI + API |
 | Required vs optional | Continue rules per screen; open answer can be skipped; budget must be set | ✅ |
 | Back / refresh | Back keeps answers; refresh resumes; refresh after finishing shows result, no resubmit | ✅ |
 | Database insert | Every field verified in the database for both paths | ✅ Local PostgreSQL 16 + PostgREST v16.6 with Supabase's roles. ⚠️ **Not yet run against your live Supabase project** (no credentials in the build environment). Do step 5 once after setup |
-| Comparison card | "One of the first" before 30; area + role group with 30+; falls back to role group | ✅ |
+| Comparison card | "The very first" / "one of the first" before 30; area + role group with 30+; falls back to role group | ✅ |
 | Opt-in | Normalised to +91, duplicates ignored, invalid explained, hidden for under-18, not linked | ✅ |
 | Security | Anon key can't read tables or call the function (permission denied); secret key not in browser bundles | ✅ Tested locally |
 | Failure handling | 500 shows retry and stores nothing; lost reply then retry gives exactly 1 row | ✅ |

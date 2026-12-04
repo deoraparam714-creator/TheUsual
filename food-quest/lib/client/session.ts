@@ -2,7 +2,8 @@
 
 import { emptyAnswers, type Answers } from '../answers';
 import type { Stats } from '../schema';
-import { FELT, PAINS, PAINS_PINNED, PRIORITIES, SURVEY_VERSION, TRIGGERS, TRIGGERS_PINNED, type QuestionId } from '../questions';
+import { FELT, PAINS, PAINS_PINNED, PRIORITIES, SURVEY_VERSION, TRIGGERS, TRIGGERS_PINNED } from '../questions';
+import type { Step } from '../story';
 
 export type Utm = { source?: string; medium?: string; campaign?: string };
 
@@ -10,8 +11,8 @@ export type Draft = {
   v: string;
   id: string;
   startedAt: number | null;
-  /** Current screen: the intro or a question. */
-  at: 'intro' | QuestionId;
+  /** Current screen: the intro, a chapter scene or a question. */
+  at: 'intro' | Step;
   answers: Answers;
   utm: Utm;
   /** Option order per shuffled question, fixed for the whole session so Back and refresh never reorder. */
@@ -26,6 +27,7 @@ export type Completed = { id: string; answers: Answers; stats: Stats | null; at:
 const DRAFT_KEY = 'lh:draft';
 const DONE_KEY = 'lh:done';
 const OPTIN_KEY = 'lh:optin';
+const SOUND_KEY = 'lh:sound';
 
 function read<T>(storage: () => Storage, key: string): T | null {
   try {
@@ -59,6 +61,8 @@ export const loadCompleted = () => {
 export const saveCompleted = (c: Completed | null) => write(local, DONE_KEY, c);
 export const loadOptedIn = () => read<boolean>(local, OPTIN_KEY) === true;
 export const saveOptedIn = (on: boolean) => write(local, OPTIN_KEY, on);
+export const loadSound = () => read<boolean>(local, SOUND_KEY) === true;
+export const saveSound = (on: boolean) => write(local, SOUND_KEY, on);
 
 export function uuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();

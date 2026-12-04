@@ -58,9 +58,11 @@ type OptionProps = {
   large?: boolean;
   /** Square-ish tile: label bottom-left, check top-right. */
   tile?: boolean;
+  /** Optional illustration before the label. */
+  art?: ReactNode;
 };
 
-export function OptionCard({ label, hint, selected, onSelect, multi = false, dimmed = false, index = 0, large = false, tile = false }: OptionProps) {
+export function OptionCard({ label, hint, selected, onSelect, multi = false, dimmed = false, index = 0, large = false, tile = false, art }: OptionProps) {
   return (
     <motion.button
       type="button"
@@ -78,6 +80,7 @@ export function OptionCard({ label, hint, selected, onSelect, multi = false, dim
         selected ? 'border-ink bg-ink text-cream shadow-[var(--shadow-lift)]' : 'border-line bg-paper text-ink shadow-[var(--shadow-card)] hover:border-line-strong',
       )}
     >
+      {art && <span className="shrink-0">{art}</span>}
       <span className={tile ? 'block' : 'min-w-0 flex-1'}>
         <span className={cx('block font-medium leading-snug', large ? 'text-[1.12rem]' : 'text-[1.02rem]')}>{label}</span>
         {hint && <span className={cx('mt-0.5 block text-sm', selected ? 'text-cream/70' : 'text-ink-mute')}>{hint}</span>}
@@ -93,7 +96,7 @@ export function OptionCard({ label, hint, selected, onSelect, multi = false, dim
   );
 }
 
-export function Chip({ label, selected, onSelect, multi = false, dimmed = false, index = 0 }: Omit<OptionProps, 'hint' | 'large'> & { label: string }) {
+export function Chip({ label, selected, onSelect, multi = false, dimmed = false, index = 0, icon }: Omit<OptionProps, 'hint' | 'large'> & { label: string; icon?: ReactNode }) {
   return (
     <motion.button
       type="button"
@@ -110,7 +113,8 @@ export function Chip({ label, selected, onSelect, multi = false, dimmed = false,
         selected ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink hover:border-line-strong',
       )}
     >
-      {selected && (
+      {icon}
+      {selected && !icon && (
         <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="size-2 rounded-full bg-coral" aria-hidden transition={{ type: 'spring', stiffness: 600, damping: 20 }} />
       )}
       {label}
@@ -143,7 +147,7 @@ export function Button({
       className={cx(
         'inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 text-[1.02rem] font-semibold transition-[background-color,color,opacity,box-shadow] duration-200 disabled:cursor-not-allowed',
         variant === 'primary' && 'bg-ink text-cream shadow-[var(--shadow-lift)] hover:bg-[#0f2620] disabled:bg-line disabled:text-ink-mute disabled:shadow-none',
-        variant === 'coral' && 'bg-coral text-paper shadow-[var(--shadow-lift)] hover:bg-coral-deep disabled:opacity-50',
+        variant === 'coral' && 'bg-coral text-paper shadow-[var(--shadow-lift)] hover:bg-coral-deep disabled:bg-line disabled:text-ink-mute disabled:shadow-none',
         variant === 'ghost' && 'border-2 border-line bg-paper text-ink hover:border-line-strong',
         variant === 'quiet' && 'min-h-11 px-3 text-ink-soft underline decoration-line-strong underline-offset-4 hover:text-ink',
         className,

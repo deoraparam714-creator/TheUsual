@@ -2,12 +2,15 @@
 
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyAnswers, isAnswered, pathFor, toSubmission, type Answers } from '@/lib/answers';
-import { deviceType, loadCompleted, loadDraft, newDraft, readUtm, saveCompleted, saveDraft, type Draft } from '@/lib/client/session';
+import { isAnswered, pathFor, toSubmission, type Answers } from '@/lib/answers';
+import { deviceType, loadCompleted, loadDraft, loadSound, newDraft, readUtm, saveCompleted, saveDraft, saveSound, type Draft } from '@/lib/client/session';
+import { play } from '@/lib/client/sound';
 import type { QuestionId } from '@/lib/questions';
 import type { Stats } from '@/lib/schema';
+import { CLOCK, isScene, stepsFor, type SceneId, type Step } from '@/lib/story';
 import { Header } from './Chrome';
 import { QUESTION_BODY, QUESTION_COPY } from './Questions';
+import { SceneCard } from './Scene';
 import { Done, Intro, SubmitError, Submitting } from './Screens';
 import { Button } from './ui';
 
@@ -39,25 +42,31 @@ const HINTS: Partial<Record<QuestionId, string>> = {
   week: 'Fill in all five days',
   last: 'Fill in all three parts to continue',
   timing: 'Answer both to continue',
-  wants: 'Pick at least one, then set the slider',
+  wants: 'Pack at least one, then set the slider',
 };
 
 type ErrorKind = 'network' | 'server' | 'invalid' | 'rate';
 type Phase = { kind: 'quest' } | { kind: 'submitting' } | { kind: 'error'; error: ErrorKind; field?: QuestionId } | { kind: 'done'; answers: Answers; stats: Stats | null };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const indexOf = (d: Draft) => (d.at === 'intro' ? -1 : pathFor(d.answers).indexOf(d.at));
+const stepsOf = (d: Draft) => stepsFor(pathFor(d.answers));
+const posOf = (d: Draft) => (d.at === 'intro' ? -1 : stepsOf(d).indexOf(d.at));
 
 export function Quest() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'quest' });
   const [dir, setDir] = useState(1);
+  const [sound, setSound] = useState(false);
+  const soundRef = useRef(false);
   const draftRef = useRef<Draft | null>(null);
   const autoTimer = useRef<number | undefined>(undefined);
   const inFlight = useRef(false);
 
   // ── Restore (after mount: storage only exists in the browser)
   useEffect(() => {
+    const on = loadSound();
+    setSound(on);
+    soundRef.current = on;
     const completed = loadCompleted();
     const utm = readUtm();
     if (completed) {
@@ -69,6 +78,11 @@ export function Quest() {
     }
     const d = loadDraft() ?? newDraft(utm);
     if (!d.utm.source && utm.source) d.utm = utm;
+    // Never resume onto a chapter card; land on the question after it.
+    if (d.at !== 'intro' && isScene(d.at)) {
+      const steps = stepsOf(d);
+      d.at = steps[steps.indexOf(d.at) + 1] ?? 'intro';
+    }
     draftRef.current = d;
     setDraft(d);
   }, []);
@@ -87,10 +101,9 @@ export function Quest() {
       window.clearTimeout(autoTimer.current);
       const cur = draftRef.current;
       if (!cur) return;
-      const path = pathFor(cur.answers);
-      const from = indexOf(cur);
-      const target = to === 'intro' ? -1 : path.indexOf(to);
-      setDir(target >= from ? 1 : -1);
+      const target = to === 'intro' ? -1 : stepsOf(cur).indexOf(to);
+      setDir(target >= posOf(cur) ? 1 : -1);
+      play(to !== 'intro' && isScene(to) ? 'level' : 'tap', soundRef.current);
       update((d) => ({ ...d, at: to, startedAt: d.startedAt ?? Date.now() }));
     },
     [update],
@@ -118,7 +131,7 @@ export function Quest() {
       try {
         const [res] = await Promise.all([
           fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal }),
-          attempt === 0 ? wait(800) : Promise.resolve(),
+          attempt === 0 ? wait(1400) : Promise.resolve(),
         ]);
         const body = (await res.json().catch(() => ({}))) as { ok?: boolean; fields?: string[]; stats?: Stats | null };
         if (res.ok && body.ok) {
@@ -147,42 +160,58 @@ export function Quest() {
     if (result.kind === 'done') {
       saveCompleted({ id: d.id, answers: d.answers, stats: result.stats, at: Date.now() });
       saveDraft(null);
-    }
+      play('done', soundRef.current);
+    } else play('error', soundRef.current);
     setPhase(result);
   }, []);
 
+  /** Forward from the current step: next chapter card or question, or submit after the last question. */
   const next = useCallback(() => {
     const d = draftRef.current;
     if (!d || d.at === 'intro') return;
-    if (!isAnswered(d.at, d.answers)) return;
-    const path = pathFor(d.answers);
-    const i = path.indexOf(d.at);
-    if (i === path.length - 1) return void submit();
-    go(path[i + 1]);
+    if (!isScene(d.at) && !isAnswered(d.at, d.answers)) return;
+    const steps = stepsOf(d);
+    const i = steps.indexOf(d.at);
+    if (i === steps.length - 1) return void submit();
+    go(steps[i + 1]);
   }, [go, submit]);
 
+  /** Back skips chapter cards and goes to the previous question (or the intro). */
   const back = useCallback(() => {
     const d = draftRef.current;
     if (!d) return;
-    const i = indexOf(d);
-    go(i <= 0 ? 'intro' : pathFor(d.answers)[i - 1]);
+    const steps = stepsOf(d);
+    let i = posOf(d) - 1;
+    while (i >= 0 && isScene(steps[i])) i--;
+    go(i < 0 ? 'intro' : steps[i]);
   }, [go]);
 
   const pick = useCallback(
     (patch: Partial<Answers>, autoAdvance: boolean) => {
       const d = draftRef.current;
-      if (!d || d.at === 'intro') return;
+      if (!d || d.at === 'intro' || isScene(d.at)) return;
       const q = d.at;
       const before = isAnswered(q, d.answers);
       set(patch);
+      play('select', soundRef.current);
       const after = isAnswered(q, { ...d.answers, ...patch });
-      // Move on automatically only when the screen first becomes complete; when revisiting, let people change their mind in peace.
+      // Move on automatically only when a screen first becomes complete; when revisiting, let people change their mind in peace.
       if (autoAdvance && !before && after) {
         window.clearTimeout(autoTimer.current);
-        autoTimer.current = window.setTimeout(next, 450);
+        autoTimer.current = window.setTimeout(next, q === 'pain' ? 750 : 500);
       }
     },
     [next, set],
+  );
+
+  // Answers that don't auto-advance still get a tap sound.
+  const setWithSound = useCallback(
+    (patch: Partial<Answers>) => {
+      set(patch);
+      if ('week' in patch) play('stamp', soundRef.current);
+      else if (!('annoyance' in patch) && !('last_dish' in patch) && !('area_other' in patch) && !('budget_max' in patch)) play('select', soundRef.current);
+    },
+    [set],
   );
 
   // Enter continues (except inside text areas or on focused buttons and options, which handle Enter themselves).
@@ -191,7 +220,8 @@ export function Quest() {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing || phase.kind !== 'quest') return;
       const t = e.target as HTMLElement;
       if (t.closest('textarea, button, a, input[type="range"], [role="radio"], [role="checkbox"]')) return;
-      if (!draftRef.current || draftRef.current.at === 'intro') return;
+      const at = draftRef.current?.at;
+      if (!at || at === 'intro' || isScene(at)) return;
       e.preventDefault();
       next();
     };
@@ -200,6 +230,14 @@ export function Quest() {
   }, [next, phase.kind]);
 
   useEffect(() => () => window.clearTimeout(autoTimer.current), []);
+
+  const toggleSound = () => {
+    const on = !sound;
+    setSound(on);
+    soundRef.current = on;
+    saveSound(on);
+    play('select', on);
+  };
 
   const another = () => {
     saveCompleted(null);
@@ -220,12 +258,14 @@ export function Quest() {
     );
   }
 
-  const answers = draft.answers ?? emptyAnswers();
+  const answers = draft.answers;
   const path = pathFor(answers);
-  // A screen that no longer belongs to the path (only possible with stale saved state) falls back to the week.
-  const at: Draft['at'] = draft.at === 'intro' || path.includes(draft.at) ? draft.at : 'week';
-  const step = at === 'intro' ? 0 : path.indexOf(at) + 1;
-  const showChrome = phase.kind === 'quest' && at !== 'intro';
+  const steps = stepsFor(path);
+  const at: Draft['at'] = draft.at === 'intro' || steps.includes(draft.at) ? draft.at : 'week';
+  const q: QuestionId | null = at === 'intro' || isScene(at) ? null : at;
+  const scene: SceneId | null = at !== 'intro' && isScene(at) ? (at.slice(6) as SceneId) : null;
+  const step = q ? path.indexOf(q) + 1 : 0;
+  const showChrome = phase.kind === 'quest' && q !== null;
 
   let content: React.ReactNode;
   let key: string;
@@ -234,7 +274,7 @@ export function Quest() {
     content = <Done answers={phase.answers} stats={phase.stats} onAnother={another} />;
   } else if (phase.kind === 'submitting') {
     key = 'submitting';
-    content = <Submitting />;
+    content = <Submitting answers={answers} />;
   } else if (phase.kind === 'error') {
     key = `error-${phase.error}`;
     content = (
@@ -250,23 +290,29 @@ export function Quest() {
     );
   } else if (at === 'intro') {
     key = 'intro';
-    content = <Intro onStart={() => go(path[0])} honeypot={draft.honeypot} setHoneypot={(v) => update((d) => ({ ...d, honeypot: v }))} />;
+    content = <Intro onStart={() => go(steps[0])} honeypot={draft.honeypot} setHoneypot={(v) => update((d) => ({ ...d, honeypot: v }))} />;
+  } else if (scene) {
+    key = `scene-${scene}`;
+    content = <div className="min-h-[70dvh]" />;
   } else {
-    const copy = QUESTION_COPY[at](answers);
-    const Body = QUESTION_BODY[at];
-    key = at;
+    const qq = q as QuestionId;
+    const copy = QUESTION_COPY[qq](answers);
+    const Body = QUESTION_BODY[qq];
+    key = qq;
     content = (
-      <section aria-labelledby="question-title" className="pb-6 pt-7">
+      <section aria-labelledby="question-title" className="pb-6 pt-6">
+        <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="t-eyebrow text-coral">
+          {copy.eyebrow}
+        </motion.p>
         <QuestionTitle>{copy.title}</QuestionTitle>
         {copy.helper && <p className="mt-3 text-[1.02rem] text-ink-soft">{copy.helper}</p>}
-        <div className="mt-7">
-          <Body a={answers} set={set} pick={pick} order={draft.order} />
+        <div className="mt-6">
+          <Body a={answers} set={setWithSound} pick={pick} order={draft.order} />
         </div>
       </section>
     );
   }
 
-  const q = at === 'intro' ? null : at;
   const canContinue = q !== null && isAnswered(q, answers);
   const isLast = q !== null && path.indexOf(q) === path.length - 1;
   const skipLabel = q === 'annoy' && !answers.annoyance.trim();
@@ -274,22 +320,24 @@ export function Quest() {
   return (
     <Shell>
       <div className="sticky top-0 z-20 -mx-4 bg-cream/90 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md sm:-mx-6 sm:px-6">
-        <Header step={showChrome ? step : undefined} total={showChrome ? path.length : undefined} />
+        <Header step={showChrome ? step : undefined} total={showChrome ? path.length : undefined} clock={showChrome && q ? CLOCK[q] : undefined} sound={sound} onToggleSound={toggleSound} />
       </div>
+
+      <AnimatePresence>{phase.kind === 'quest' && scene && <SceneCard key={scene} id={scene} role={answers.role} onDone={next} />}</AnimatePresence>
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         <motion.div
           key={key}
           custom={dir}
           variants={{
-            enter: (d: number) => ({ opacity: 0, x: d * 36 }),
-            center: { opacity: 1, x: 0 },
-            exit: (d: number) => ({ opacity: 0, x: d * -36 }),
+            enter: (d: number) => ({ opacity: 0, x: d * 48, scale: 0.98 }),
+            center: { opacity: 1, x: 0, scale: 1 },
+            exit: (d: number) => ({ opacity: 0, x: d * -48, scale: 0.98 }),
           }}
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
           <ScrollTopOnMount />
           {content}
@@ -340,9 +388,9 @@ function QuestionTitle({ children }: { children: React.ReactNode }) {
     ref.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <h1 id="question-title" ref={ref} tabIndex={-1} className="t-question outline-none">
+    <motion.h1 id="question-title" ref={ref} tabIndex={-1} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }} className="t-question mt-2 outline-none">
       {children}
-    </h1>
+    </motion.h1>
   );
 }
 
