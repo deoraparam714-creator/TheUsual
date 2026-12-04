@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+/* The Food Quest — warm cream, deep forest ink, a controlled coral accent. */
+@theme {
+  --color-cream: #f6f0e4;
+  --color-paper: #fffbf3;
+  --color-ink: #16332a;
+  --color-ink-soft: #4b5e55;
+  --color-ink-mute: #7d8a83;
+  --color-line: #e3d8c4;
+  --color-line-strong: #cdbfa6;
+  --color-coral: #e85d3f;
+  --color-coral-deep: #c9472b;
+  --color-coral-soft: #fbe2d8;
+  --color-sage: #dfe7d6;
+  --color-gold: #f2b544;
+  --color-gold-soft: #fbe9c2;
+
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 0 rgb(22 51 42 / 0.04), 0 10px 30px -18px rgb(22 51 42 / 0.35);
+  --shadow-lift: 0 2px 0 rgb(22 51 42 / 0.05), 0 18px 40px -20px rgb(22 51 42 / 0.45);
+
+  --animate-shake: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(3px); }
+    30%, 50%, 70% { transform: translateX(-5px); }
+    40%, 60% { transform: translateX(5px); }
+  }
+}
+
+@layer base {
+  html {
+    /* Keep focused or scrolled-to fields clear of the sticky header and the Continue bar. */
+    scroll-padding-top: 8.5rem;
+    scroll-padding-bottom: 8rem;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html,
+  body {
+    /* Screen transitions slide sideways; never let that create a horizontal scroll. */
+    overflow-x: clip;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01';
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-coral-soft);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--color-coral);
+    outline-offset: 3px;
+    border-radius: 0.75rem;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100, 'WONK' 0;
+  letter-spacing: -0.02em;
+}
+
+@utility t-question {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 100, 'WONK' 0;
+  font-weight: 500;
+  font-size: clamp(1.75rem, 6.6vw, 2.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+@utility t-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
