@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: 'Privacy · Lunch, honestly.' };
 
 // Which company's AI runs Tara, decided by the server's settings (the same rule as lib/server/ai.ts).
 const AI_PROVIDER_NOTE =
-  process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL
-    ? 'Your messages are sent to Google, the company that makes the Gemini AI model, so Tara can reply. This service uses Google’s paid Gemini API, under which Google does not use these messages to improve its products.'
+  process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_MODEL
+    ? 'Your messages are sent through OpenRouter, a service that connects to AI models, to the company whose model runs Tara, so Tara can reply. We only allow AI providers that don’t store your messages or use them to train their models.'
     : 'Your messages are sent to Anthropic, the company that makes the Claude AI model, so Tara can reply. Under Anthropic’s commercial terms, messages sent this way are not used to train its models.';
 
 const POINTS: { h: string; p: string }[] = [

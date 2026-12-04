@@ -2,7 +2,7 @@
 //
 //   BASE_URL=http://localhost:3000 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run test:integration
 //
-// The app server at BASE_URL needs an AI configured (GEMINI_API_KEY + GEMINI_MODEL, or ANTHROPIC_API_KEY +
+// The app server at BASE_URL needs an AI configured (OPENROUTER_API_KEY + OPENROUTER_MODEL, or ANTHROPIC_API_KEY +
 // CHAT_MODEL) for the chat and summary checks; each run makes two or three small AI calls. It inserts clearly-marked test rows (utm_source = 'integration-test',
 // and one test WhatsApp number) and deletes them at the end. Don't point it at production data you care about.
 import { randomUUID } from 'node:crypto';

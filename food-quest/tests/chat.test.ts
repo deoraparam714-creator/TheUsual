@@ -3,7 +3,7 @@ import { END_MARKER, LIMITS, MarkerFilter, OPENERS, chatRequestSchema, finishSch
 import { insightsSchema } from '@/lib/insights';
 import { normaliseIndianMobile, optinSchema } from '@/lib/optin';
 import { toApiMessages } from '@/lib/server/claude';
-import { toGeminiContents } from '@/lib/server/gemini';
+import { toOpenRouterMessages } from '@/lib/server/openrouter';
 import { systemPrompt, wrapUpNote } from '@/lib/server/interview';
 
 const id = '7b1c2f7e-9a3d-4c55-8e21-3f6a1d2b9c10';
@@ -121,10 +121,12 @@ describe('opt-in number', () => {
 
 describe('providers', () => {
   const openers = (): ChatMessage[] => OPENERS.en.map((content) => ({ role: 'assistant', content }));
-  it('Gemini conversation starts with the participant and uses the "model" role for Tara', () => {
-    const c = toGeminiContents([...openers(), { role: 'user', content: 'Student' }, { role: 'assistant', content: 'Nice' }, { role: 'user', content: 'Canteen' }]);
-    expect(c.map((m) => m.role)).toEqual(['user', 'model', 'user']);
-    expect(c[0].parts?.[0]).toEqual({ text: 'Student' });
+  it('OpenRouter conversation: system prompt first, then the participant onwards', () => {
+    const c = toOpenRouterMessages('hi', [...openers(), { role: 'user', content: 'Student' }, { role: 'assistant', content: 'Nice' }, { role: 'user', content: 'Canteen' }]);
+    expect(c.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(c[0].content).toContain('Devanagari');
+    expect(c[1].content).toBe('Student');
+    expect(c[0].content).not.toContain('# System note');
   });
   it('wrap-up note appears only once the chat is long', () => {
     const msgs: ChatMessage[] = [...openers()];

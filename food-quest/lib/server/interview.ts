@@ -7,7 +7,7 @@ import type { Insights } from '../insights';
  * is the same whichever provider runs it.
  */
 export interface Interviewer {
-  provider: 'gemini' | 'claude';
+  provider: 'openrouter' | 'claude';
   model: string;
   /** Streams Tara's next message through `emit`. Returns 'refused' if the provider declined to answer at all. */
   reply(lang: Lang, messages: ChatMessage[], emit: (text: string) => void): Promise<'done' | 'refused'>;

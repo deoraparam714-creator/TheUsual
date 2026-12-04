@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   const ai = getInterviewer();
   if (!ai) {
-    console.error('[chat] No AI configured: set GEMINI_API_KEY and GEMINI_MODEL (or ANTHROPIC_API_KEY and CHAT_MODEL)');
+    console.error('[chat] No AI configured: set OPENROUTER_API_KEY and OPENROUTER_MODEL (or ANTHROPIC_API_KEY and CHAT_MODEL)');
     return json(503, { ok: false, error: 'not_configured' });
   }
 
