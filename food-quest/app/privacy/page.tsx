@@ -4,9 +4,15 @@ import { Wordmark } from '@/components/Chrome';
 
 export const metadata: Metadata = { title: 'Privacy · Lunch, honestly.' };
 
+// Which company's AI runs Tara, decided by the server's settings (the same rule as lib/server/ai.ts).
+const AI_PROVIDER_NOTE =
+  process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL
+    ? 'Your messages are sent to Google, the company that makes the Gemini AI model, so Tara can reply. This service uses Google’s paid Gemini API, under which Google does not use these messages to improve its products.'
+    : 'Your messages are sent to Anthropic, the company that makes the Claude AI model, so Tara can reply. Under Anthropic’s commercial terms, messages sent this way are not used to train its models.';
+
 const POINTS: { h: string; p: string }[] = [
   { h: 'Who runs this', p: 'This study is run by a small, early-stage food startup team in Bengaluru. We use the chats to understand how students and office-goers handle weekday lunch, so we build something genuinely useful.' },
-  { h: 'You’re chatting with an AI', p: 'Tara is an AI, not a person. Your messages are sent to Anthropic, the company that makes the Claude AI model, so Tara can reply. Under Anthropic’s commercial terms, messages sent this way are not used to train its models.' },
+  { h: 'You’re chatting with an AI', p: `Tara is an AI, not a person. ${AI_PROVIDER_NOTE}` },
   { h: 'What we save', p: 'When you finish, we save the chat text, the language you chose, how long it took, whether you used a phone or computer, and the campaign link you arrived from. An AI then reads the chat and fills in a short anonymous summary (for example your age group, your area and what bothers you about lunch). If you close the page before finishing, nothing is saved.' },
   { h: 'What we never collect', p: 'No names, phone numbers, email addresses, exact locations, GPS or IP addresses. Tara never asks for them. If you type an email address or phone number anyway, it is removed before the chat is saved.' },
   { h: 'Voice typing', p: 'The microphone button uses your browser’s own voice typing. On some browsers (for example Chrome) your voice is sent to the browser maker (for example Google) to turn it into text. We never receive or store audio, only the text you send.' },

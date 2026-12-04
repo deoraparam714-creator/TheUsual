@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { LIMITS, chatRequestSchema, userTurns } from '@/lib/chat';
-import { getClaude, streamReply } from '@/lib/server/claude';
+import { getInterviewer } from '@/lib/server/ai';
+import { streamReply } from '@/lib/server/interview';
 import { json, readGuardedJson } from '@/lib/server/guard';
 
 export const maxDuration = 60;
@@ -16,13 +17,13 @@ export async function POST(req: NextRequest) {
   const { lang, messages } = parsed.data;
   if (userTurns(messages) > LIMITS.maxUserTurns) return json(422, { ok: false, error: 'too_long' });
 
-  const claude = getClaude();
-  if (!claude) {
-    console.error('[chat] ANTHROPIC_API_KEY or CHAT_MODEL is not set');
+  const ai = getInterviewer();
+  if (!ai) {
+    console.error('[chat] No AI configured: set GEMINI_API_KEY and GEMINI_MODEL (or ANTHROPIC_API_KEY and CHAT_MODEL)');
     return json(503, { ok: false, error: 'not_configured' });
   }
 
-  return new Response(streamReply(claude, lang, messages), {
+  return new Response(streamReply(ai, lang, messages), {
     headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
   });
 }

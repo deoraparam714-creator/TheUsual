@@ -1,6 +1,6 @@
 # Lunch, honestly.
 
-A mobile-first **research chat**. People talk with **Tara**, a friendly AI interviewer, for about 3 minutes about how they really do weekday lunch in Bengaluru. They can write in **English, Hindi (Devanagari) or Hinglish**, and type or speak. Tara asks about six things, one question at a time, reacting to what they say the way a kind friend would. When the chat ends, the transcript goes to a private Supabase (PostgreSQL) database, and an AI summary turns it into tidy columns you can count: role, area, spend, budget, pain points, wants and quotes.
+A mobile-first **research chat**. People talk with **Tara**, a friendly AI interviewer (run by Google Gemini, or Claude as an alternative), for about 3 minutes about how they really do weekday lunch in Bengaluru. They can write in **English, Hindi (Devanagari) or Hinglish**, and type or speak. Tara asks about six things, one question at a time, reacting to what they say the way a kind friend would. When the chat ends, the transcript goes to a private Supabase (PostgreSQL) database, and an AI summary turns it into tidy columns you can count: role, area, spend, budget, pain points, wants and quotes.
 
 It replaces the earlier form and story-game versions (both are in git history). Nobody has to fill anything in: it's a conversation.
 
@@ -26,7 +26,7 @@ It is a **separate app** from the main website on purpose:
 
 **Voice typing:** a mic button appears where the browser supports it (Chrome on Android, Safari on iPhone, Chrome/Edge on computers). It fills the text box; people can fix it before sending.
 
-**How Tara is told to talk** (`systemPrompt()` in `lib/server/claude.ts`):
+**How Tara is told to talk** (`systemPrompt()` in `lib/server/interview.ts`):
 - one question per message, under 45 words, no lists or markdown;
 - react briefly and specifically before each question; no empty praise;
 - mirror the person's language and script, and switch if they switch; "aap" in Hindi/Hinglish;
@@ -46,7 +46,9 @@ It is a **separate app** from the main website on purpose:
 | Part | Where |
 | --- | --- |
 | Languages, opening messages, quick replies, limits, request shapes, privacy scrubber | `lib/chat.ts` |
-| Interviewer instructions, streaming reply, AI summary | `lib/server/claude.ts` |
+| Tara's instructions, the streaming wrapper, summary instructions (shared by both AIs) | `lib/server/interview.ts` |
+| Which AI runs the chat (Gemini if configured, else Claude) | `lib/server/ai.ts` |
+| Gemini / Claude versions of the reply and the summary | `lib/server/gemini.ts` / `lib/server/claude.ts` |
 | The summary's fields (Zod schema) | `lib/insights.ts` |
 | Chat API (streams Tara's reply) | `app/api/chat/route.ts` |
 | Finish API (scrubs, stores once, then adds the summary) | `app/api/finish/route.ts` |
@@ -89,19 +91,26 @@ Security:
 - **Project URL:** under *Data API* (or *API*), e.g. `https://abcd1234.supabase.co`. This is `SUPABASE_URL`.
 - **Secret key:** under *API Keys*, the **`service_role`** key (Legacy tab) or a **secret key** (`sb_secret_…`). This is `SUPABASE_SERVICE_ROLE_KEY`.
 
-**Claude**, in the [Claude Console](https://platform.claude.com):
-- **API key:** *API keys* → *Create key*. This is `ANTHROPIC_API_KEY`. Add a little credit under *Billing*, and set a monthly spend limit there.
-- **Model:** copy a current model ID from Anthropic's *Models overview* page in the docs. This is `CHAT_MODEL`. A top-tier model gives the most natural Hindi and the best follow-ups; a mid-tier one costs about half.
+**The AI that runs Tara.** Set up **one** of these. If both are set, Gemini is used.
 
-The chat stays switched off (people see "The chat isn’t switched on yet") until both Claude values are set.
+*Option A: Google Gemini (recommended if you have Gemini credit)*
+- **API key:** in [Google AI Studio](https://aistudio.google.com), *Get API key* → *Create API key*, in the Google Cloud project that holds your credit. This is `GEMINI_API_KEY`.
+- **Make sure billing is on** for that project (the paid tier). On the free tier, Google may use the chats to improve its products, and the privacy page would then be wrong. Set a budget alert in Google Cloud Billing.
+- **Model:** copy a model ID from Google's *Gemini API → Models* page. This is `GEMINI_MODEL`. A "Pro" model gives the most natural Hindi and the best follow-ups; a "Flash" model replies faster and costs much less. Try both with a few test chats.
 
-> The Supabase secret key and the Claude key can both cost you money or data if leaked. Never put them in front-end code, a `NEXT_PUBLIC_` variable, a screenshot or a chat.
+*Option B: Claude*
+- **API key:** in the [Claude Console](https://platform.claude.com), *API keys* → *Create key*. This is `ANTHROPIC_API_KEY`. Add credit under *Billing* and set a monthly spend limit.
+- **Model:** copy a model ID from Anthropic's *Models overview* page. This is `CHAT_MODEL`.
+
+The chat stays switched off (people see "The chat isn’t switched on yet") until one key-and-model pair is set. The privacy page names the company whose AI is in use, so **redeploy after changing which AI you use**.
+
+> The Supabase secret key and the AI key can both cost you money or data if leaked. Never put them in front-end code, a `NEXT_PUBLIC_` variable, a screenshot or a chat.
 
 ### 4. Run it on your computer (optional)
 ```bash
 cd food-quest
 npm install
-cp .env.example .env.local      # paste your four values into .env.local
+cp .env.example .env.local      # paste your Supabase values and one AI key + model
 npm run dev                     # open http://localhost:3000
 ```
 
@@ -111,7 +120,7 @@ npm run dev                     # open http://localhost:3000
 3. In Supabase, open **Table Editor**, then `lunch_chats`. Your row is there with `utm_source = test`. Within about 30 seconds, `summary`, `role`, `pains` and the other summary columns fill in.
 4. Delete test rows later: `delete from lunch_chats where utm_source = 'test';`
 
-Automated check (makes 3 small Claude calls, inserts clearly-marked rows, verifies them, deletes them):
+Automated check (makes 3 small AI calls, inserts clearly-marked rows, verifies them, deletes them):
 ```bash
 BASE_URL=http://localhost:3000 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run test:integration
 ```
@@ -125,7 +134,7 @@ BASE_URL=http://localhost:3000 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... np
 ### 7. Deploy to Vercel
 1. On [vercel.com](https://vercel.com), click **Add New**, then **Project**, and import this GitHub repository.
 2. **Important:** set **Root Directory** to `food-quest`. Framework is Next.js (auto-detected).
-3. Under **Environment Variables**, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` and `CHAT_MODEL`.
+3. Under **Environment Variables**, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY` and `GEMINI_MODEL` (or the Claude pair).
 4. Click **Deploy**. Open the URL, chat once with `?utm_source=test`, and check the row (and its summary) appears in Supabase.
 5. Optional: add a neutral custom domain (one that doesn't reveal the brand), and set `NEXT_PUBLIC_SITE_URL` to it so link previews use it.
 
@@ -141,7 +150,11 @@ Aim for roughly half students and half office-goers. With chats, 40–80 good co
 
 ## What it costs to run
 
-Each chat makes about 8–11 short AI calls (one per reply) plus one summary call. Roughly, with a top-tier model, that's **₹15–20 per finished chat**; a mid-tier model is about half. 300 chats ≈ ₹4,500–6,000. Supabase and Vercel stay on their free plans at this size. Set a monthly spend limit in the Claude Console so a spike can't surprise you.
+Each chat makes about 8–11 short AI calls (one per reply) plus one summary call: roughly 25,000 tokens in and 5,000 out per chat. Rough cost per finished chat, depending on the model you pick (check the provider's pricing page for current rates):
+- a fast, low-cost model (e.g. a Gemini "Flash" model): **about ₹1–3**;
+- a top-tier model (a Gemini "Pro" model, or Claude): **about ₹5–20**.
+
+So $1,000 of credit covers thousands of chats either way. Supabase and Vercel stay on their free plans at this size. Set a budget alert or spend limit with your AI provider so a spike can't surprise you.
 
 ---
 
@@ -159,7 +172,7 @@ Each chat makes about 8–11 short AI calls (one per reply) plus one summary cal
 | `user_turns`, `duration_seconds` | How many replies they sent; how long the chat took |
 | `transcript` | The whole chat as `[{role, content}]`, with emails and 10+ digit numbers replaced by `[email removed]` / `[number removed]` |
 | `insights` | The full AI summary (JSON, fields below) |
-| `insights_model` | Which model wrote the summary |
+| `insights_model` | Which AI wrote the summary, e.g. `gemini:<model id>` |
 | `role` | `student`, `office`, `hybrid`, `wfh`, `other`, `unknown` |
 | `age_group` | `under_18`, `18_24`, `25_34`, `35_plus`, `unknown` |
 | `area` | Area as they said it, e.g. "Koramangala" (max 60 characters) |
@@ -185,7 +198,7 @@ Extra fields inside `insights` only: `living`, `usual_sources`, `home_food_days_
 - **No names, phone numbers, emails, exact addresses or IP addresses are collected.** Tara never asks for them. If someone types an email or phone number anyway, it's removed before the transcript is stored.
 - **Only the date** is stored, not the time.
 - **Nothing is stored until they finish.** An unfinished chat lives only in that browser tab.
-- **Messages go to Anthropic** to generate Tara's replies and the summary. Under Anthropic's commercial terms, API data isn't used to train its models. The privacy page says this plainly.
+- **Messages go to the AI provider** (Google for Gemini, or Anthropic for Claude) to generate Tara's replies and the summary. On Google's paid Gemini API and Anthropic's commercial API, this data isn't used to improve or train their models. The privacy page names the provider in use.
 - **Voice typing** is done by the browser (e.g. Google in Chrome), not by this app. The privacy page says this too.
 - **The WhatsApp invite** is optional, 18+ only, and stored in a separate table with no link to any chat.
 
@@ -203,32 +216,33 @@ Extra fields inside `insights` only: `living`, `usual_sources`, `home_food_days_
 
 ## Test checklist
 
-Status from the build session on 4 Dec 2026. **The AI parts were tested against a stand-in server that mimics the Claude API, not real Claude**: there was no API key in the build environment.
+Status from the build session on 4 Dec 2026. **The AI parts were tested against stand-in servers that mimic the Gemini and Claude APIs, not the real models**: there was no API key in the build environment.
 
 | Area | Check | Status |
 | --- | --- | --- |
-| Chat flow | Language pick, openers, quick replies, streamed replies, early finish after 3 replies, closing message → Finish → saved | ✅ Playwright (iPhone 13, Pixel 7, 320 px, desktop), against the stand-in |
-| Languages | Hindi screens, Devanagari openers and replies, Hinglish | ✅ Layout. ⚠️ Real Hindi quality from Claude not yet seen |
+| Chat flow | Language pick, openers, quick replies, streamed replies, early finish after 3 replies, closing message → Finish → saved | ✅ Playwright (iPhone 13, Pixel 7, 320 px, desktop), against the Gemini stand-in |
+| Languages | Hindi screens, Devanagari openers and replies, Hinglish | ✅ Layout. ⚠️ Real Hindi quality not yet seen |
 | Failures | AI error shows Try again and recovers; save failure keeps the chat and retries; refresh resumes | ✅ |
 | Keyboard | Enter sends on computers, Shift+Enter new line; phones send with the button | ✅ |
 | Database | Stored once on retry, emails and phone numbers removed, date only, summary columns filled | ✅ Local PostgreSQL 16 + PostgREST with Supabase's roles. ⚠️ **Not yet run against your live Supabase project** |
-| Summary | Request is well formed (26-field JSON schema) and its result is stored | ✅ Against the stand-in. ⚠️ Real Claude output not yet seen |
-| Tara's tone | Warm, short, one question at a time, neutral, ends correctly | ⚠️ **Not yet tested with real Claude.** Do step 5 and read a few chats |
+| Summary | Request is well formed (26-field JSON schema), checked again on the server, and stored. On Gemini, if a model rejects the schema, it asks for the same JSON in plain instructions instead | ✅ Against the stand-ins. ⚠️ Real model output not yet seen |
+| Providers | Gemini used when configured, Claude otherwise, off when neither; blocked replies and API errors show the friendly retry | ✅ |
+| Tara's tone | Warm, short, one question at a time, neutral, ends correctly | ⚠️ **Not yet tested with a real model.** Do step 5 and read a few chats |
 | Security | Anon key can't read or write; secret keys not in browser bundles; honeypot, cross-origin, non-JSON and oversized requests rejected; rate limits | ✅ Tested locally |
-| Unit tests | `npm test` | ✅ 16 passing |
-| Integration test | `npm run test:integration` | ✅ 29 passing (local DB + stand-in) |
+| Unit tests | `npm test` | ✅ 18 passing |
+| Integration test | `npm run test:integration` | ✅ 29 passing on both Gemini and Claude (local DB + stand-ins) |
 
 Before going live:
 - [ ] Run the migration on your Supabase project (step 2).
-- [ ] Deploy to Vercel with the four env vars (step 7).
+- [ ] Deploy to Vercel with the Supabase and Gemini env vars (step 7).
 - [ ] Have 2–3 test chats yourself (one in Hindi), read the transcripts and summaries, then delete them.
-- [ ] Send it to 5 friends first, read their chats, and tweak Tara's instructions in `lib/server/claude.ts` if anything feels off.
+- [ ] Send it to 5 friends first, read their chats, and tweak Tara's instructions in `lib/server/interview.ts` if anything feels off.
 
 ---
 
 ## Limits to know
 
-- **Rate limiting is per server instance** (in memory): 60 chat replies and 8 saves per 10 minutes per IP. It slows abuse but isn't a hard wall on Vercel. Set a Claude spend limit as the real backstop.
+- **Rate limiting is per server instance** (in memory): 60 chat replies and 8 saves per 10 minutes per IP. It slows abuse but isn't a hard wall on Vercel. A budget alert or spend limit with your AI provider is the real backstop.
 - **The browser sends the conversation each turn,** so a determined person could edit what "Tara said" before saving. That only affects their own row; skim odd-looking transcripts.
 - **Progress is saved per browser tab.** Closing the tab before finishing loses that chat. Nothing partial is stored.
 - **The summary is an AI's reading.** Treat counts as directional, and quote people from the transcript itself.

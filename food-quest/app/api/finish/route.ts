@@ -1,6 +1,6 @@
 import { after, type NextRequest } from 'next/server';
 import { CHAT_VERSION, finishSchema, redact, userTurns } from '@/lib/chat';
-import { extractInsights, model, getClaude } from '@/lib/server/claude';
+import { getInterviewer } from '@/lib/server/ai';
 import { json, readGuardedJson } from '@/lib/server/guard';
 import { getSupabase } from '@/lib/server/supabase';
 
@@ -52,17 +52,17 @@ export async function POST(req: NextRequest) {
     return json(502, { ok: false, error: 'save_failed' });
   }
 
-  const claude = getClaude();
-  if (claude) {
+  const ai = getInterviewer();
+  if (ai) {
     after(async () => {
       try {
-        const insights = await extractInsights(claude, transcript);
+        const insights = await ai.summarise(transcript);
         if (!insights) return;
         const { error: upErr } = await supabase
           .from('lunch_chats')
           .update({
             insights,
-            insights_model: model(),
+            insights_model: `${ai.provider}:${ai.model}`,
             role: insights.role,
             age_group: insights.age_group,
             area: insights.area?.slice(0, 60) ?? null,
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
           .is('insights', null);
         if (upErr) console.error('[finish] insights update failed:', upErr.code);
       } catch (err) {
-        console.error('[finish] insights failed:', (err as Error)?.name);
+        ai.logError(err, 'summary');
       }
     });
   }

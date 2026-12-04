@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { END_MARKER, LIMITS, MarkerFilter, OPENERS, chatRequestSchema, finishSchema, redact, userTurns, type ChatMessage } from '@/lib/chat';
 import { insightsSchema } from '@/lib/insights';
 import { normaliseIndianMobile, optinSchema } from '@/lib/optin';
-import { systemPrompt, toApiMessages } from '@/lib/server/claude';
+import { toApiMessages } from '@/lib/server/claude';
+import { toGeminiContents } from '@/lib/server/gemini';
+import { systemPrompt, wrapUpNote } from '@/lib/server/interview';
 
 const id = '7b1c2f7e-9a3d-4c55-8e21-3f6a1d2b9c10';
 const openers = (lang: 'en' | 'hi' | 'hinglish' = 'en'): ChatMessage[] => OPENERS[lang].map((content) => ({ role: 'assistant', content }));
@@ -114,5 +116,20 @@ describe('opt-in number', () => {
     expect(normaliseIndianMobile('09845012345')).toBe('+919845012345');
     expect(normaliseIndianMobile('12345 67890')).toBeNull();
     expect(optinSchema.safeParse({ whatsapp: '555' }).success).toBe(false);
+  });
+});
+
+describe('providers', () => {
+  const openers = (): ChatMessage[] => OPENERS.en.map((content) => ({ role: 'assistant', content }));
+  it('Gemini conversation starts with the participant and uses the "model" role for Tara', () => {
+    const c = toGeminiContents([...openers(), { role: 'user', content: 'Student' }, { role: 'assistant', content: 'Nice' }, { role: 'user', content: 'Canteen' }]);
+    expect(c.map((m) => m.role)).toEqual(['user', 'model', 'user']);
+    expect(c[0].parts?.[0]).toEqual({ text: 'Student' });
+  });
+  it('wrap-up note appears only once the chat is long', () => {
+    const msgs: ChatMessage[] = [...openers()];
+    expect(wrapUpNote(msgs)).toBeNull();
+    for (let i = 0; i < LIMITS.wrapUpAfter; i++) msgs.push({ role: 'user', content: `a${i}` }, { role: 'assistant', content: `q${i}` });
+    expect(wrapUpNote(msgs)).toContain(END_MARKER);
   });
 });
