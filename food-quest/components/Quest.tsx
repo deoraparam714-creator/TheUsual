@@ -2,107 +2,76 @@
 
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyAnswers, isAnswered, toSubmission, type Answers } from '@/lib/answers';
-import {
-  deviceType,
-  loadCompleted,
-  loadDraft,
-  loadSound,
-  newDraft,
-  readUtm,
-  saveCompleted,
-  saveDraft,
-  saveSound,
-  type Draft,
-} from '@/lib/client/session';
-import { play } from '@/lib/client/sound';
-import { LEVELS, STORY_BONUS_MIN_CHARS, XP_PER_ANSWER, XP_PER_LEVEL, XP_STORY_BONUS, levelOf, type QuestionId } from '@/lib/questions';
-import { Header, Progress } from './Chrome';
+import { emptyAnswers, isAnswered, pathFor, toSubmission, type Answers } from '@/lib/answers';
+import { deviceType, loadCompleted, loadDraft, newDraft, readUtm, saveCompleted, saveDraft, type Draft } from '@/lib/client/session';
+import type { QuestionId } from '@/lib/questions';
+import type { Stats } from '@/lib/schema';
+import { Header } from './Chrome';
 import { QUESTION_BODY, QUESTION_COPY } from './Questions';
-import { Done, Intro, LevelUp, SubmitError, Submitting } from './Screens';
+import { Done, Intro, SubmitError, Submitting } from './Screens';
 import { Button } from './ui';
 
-type Screen = { kind: 'intro' } | { kind: 'q'; q: QuestionId } | { kind: 'level'; completed: 1 | 2 };
-
-const SCREENS: Screen[] = [
-  { kind: 'intro' },
-  ...LEVELS[0].questions.map((q) => ({ kind: 'q', q }) as Screen),
-  { kind: 'level', completed: 1 },
-  ...LEVELS[1].questions.map((q) => ({ kind: 'q', q }) as Screen),
-  { kind: 'level', completed: 2 },
-  ...LEVELS[2].questions.map((q) => ({ kind: 'q', q }) as Screen),
-];
-const screenOf = (q: QuestionId) => SCREENS.findIndex((s) => s.kind === 'q' && s.q === q);
-
-/** Which question a server validation error points to. */
-const FIELD_TO_QUESTION: Record<string, QuestionId> = {
-  age_group: 'q1',
-  occupation: 'q2',
-  occupation_other: 'q2',
-  neighbourhood: 'q3',
-  living_situation: 'q4',
-  living_situation_other: 'q4',
-  dietary_preference: 'q5',
-  dietary_preference_other: 'q5',
-  meal_sources: 'q6',
-  purchase_frequency: 'q7',
-  recall_skipped: 'q8',
-  latest_meal_description: 'q8',
-  latest_meal_source: 'q8',
-  latest_meal_source_other: 'q8',
-  latest_meal_price: 'q8',
-  meal_priorities: 'q9',
-  biggest_frustration: 'q10',
-  frustration_other_text: 'q10',
-  recent_experience: 'q11',
+/** Which screen a server validation error points to. */
+const FIELD_TO_SCREEN: Record<string, QuestionId> = {
+  role: 'you',
+  age_group: 'you',
+  living: 'you',
+  area: 'where',
+  area_other: 'where',
+  diet: 'where',
+  week: 'week',
+  last_dish: 'last',
+  last_price: 'last',
+  last_channel: 'last',
+  decide_when: 'timing',
+  time_available: 'timing',
+  felt: 'felt',
+  annoyance: 'annoy',
+  biggest_pain: 'pain',
+  buy_triggers: 'trigger',
+  priorities: 'wants',
+  budget_max: 'wants',
 };
 
-type Phase = { kind: 'quest' } | { kind: 'submitting' } | { kind: 'error'; error: 'network' | 'server' | 'invalid' | 'rate'; field?: QuestionId } | { kind: 'done'; answers: Answers };
+const HINTS: Partial<Record<QuestionId, string>> = {
+  you: 'Answer all three to continue',
+  where: 'Pick your area and what you eat',
+  week: 'Fill in all five days',
+  last: 'Fill in all three parts to continue',
+  timing: 'Answer both to continue',
+  wants: 'Pick at least one, then set the slider',
+};
+
+type ErrorKind = 'network' | 'server' | 'invalid' | 'rate';
+type Phase = { kind: 'quest' } | { kind: 'submitting' } | { kind: 'error'; error: ErrorKind; field?: QuestionId } | { kind: 'done'; answers: Answers; stats: Stats | null };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** XP depends only on progress, never on which answers were chosen. */
-function computeXp(screen: number, a: Answers, done: boolean) {
-  const bonus = (a.recent_experience ?? '').trim().length >= STORY_BONUS_MIN_CHARS ? XP_STORY_BONUS : 0;
-  if (done) return SCREENS.filter((s) => s.kind === 'q').length * XP_PER_ANSWER + LEVELS.length * XP_PER_LEVEL + bonus;
-  const answered = SCREENS.slice(0, screen).filter((s) => s.kind === 'q').length;
-  // Level bonuses land as soon as the level-up screen shows.
-  const levels = SCREENS.slice(0, screen + 1).filter((s) => s.kind === 'level').length;
-  return answered * XP_PER_ANSWER + levels * XP_PER_LEVEL + bonus;
-}
+const indexOf = (d: Draft) => (d.at === 'intro' ? -1 : pathFor(d.answers).indexOf(d.at));
 
 export function Quest() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'quest' });
-  const [sound, setSound] = useState(false);
   const [dir, setDir] = useState(1);
-  const [storyNudged, setStoryNudged] = useState(false);
   const draftRef = useRef<Draft | null>(null);
   const autoTimer = useRef<number | undefined>(undefined);
   const inFlight = useRef(false);
-  const soundRef = useRef(false);
 
   // ── Restore (after mount: storage only exists in the browser)
   useEffect(() => {
-    setSound(loadSound());
     const completed = loadCompleted();
+    const utm = readUtm();
     if (completed) {
-      setPhase({ kind: 'done', answers: completed.answers });
-      const d = newDraft(readUtm());
+      setPhase({ kind: 'done', answers: completed.answers, stats: completed.stats ?? null });
+      const d = newDraft(utm);
       draftRef.current = d;
       setDraft(d);
       return;
     }
-    const utm = readUtm();
     const d = loadDraft() ?? newDraft(utm);
     if (!d.utm.source && utm.source) d.utm = utm;
     draftRef.current = d;
     setDraft(d);
   }, []);
-
-  useEffect(() => {
-    soundRef.current = sound;
-  }, [sound]);
 
   const update = useCallback((fn: (d: Draft) => Draft) => {
     const cur = draftRef.current;
@@ -114,22 +83,18 @@ export function Quest() {
   }, []);
 
   const go = useCallback(
-    (to: number) => {
+    (to: Draft['at']) => {
       window.clearTimeout(autoTimer.current);
       const cur = draftRef.current;
       if (!cur) return;
-      const target = Math.max(0, Math.min(SCREENS.length - 1, to));
-      setDir(target >= cur.screen ? 1 : -1);
-      if (SCREENS[target].kind === 'level' && target > cur.screen) play('level', soundRef.current);
-      else play('tap', soundRef.current);
-      update((d) => ({ ...d, screen: target, startedAt: d.startedAt ?? Date.now() }));
+      const path = pathFor(cur.answers);
+      const from = indexOf(cur);
+      const target = to === 'intro' ? -1 : path.indexOf(to);
+      setDir(target >= from ? 1 : -1);
+      update((d) => ({ ...d, at: to, startedAt: d.startedAt ?? Date.now() }));
     },
     [update],
   );
-
-  const screenIdx = draft?.screen ?? 0;
-  const screen = SCREENS[screenIdx];
-  const answers = draft?.answers ?? emptyAnswers();
 
   const set = useCallback((patch: Partial<Answers>) => update((d) => ({ ...d, answers: { ...d.answers, ...patch } })), [update]);
 
@@ -153,15 +118,15 @@ export function Quest() {
       try {
         const [res] = await Promise.all([
           fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal }),
-          attempt === 0 ? wait(900) : Promise.resolve(),
+          attempt === 0 ? wait(800) : Promise.resolve(),
         ]);
-        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; fields?: string[] };
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; fields?: string[]; stats?: Stats | null };
         if (res.ok && body.ok) {
-          result = { kind: 'done', answers: d.answers };
+          result = { kind: 'done', answers: d.answers, stats: body.stats ?? null };
           break;
         }
         if (res.status === 422) {
-          const q = body.fields?.map((f) => FIELD_TO_QUESTION[f.split('.')[0]]).find(Boolean);
+          const q = body.fields?.map((f) => FIELD_TO_SCREEN[f.split('.')[0]]).find(Boolean);
           result = { kind: 'error', error: 'invalid', field: q };
           break;
         }
@@ -180,71 +145,61 @@ export function Quest() {
 
     inFlight.current = false;
     if (result.kind === 'done') {
-      saveCompleted({ id: d.id, answers: d.answers, at: Date.now() });
+      saveCompleted({ id: d.id, answers: d.answers, stats: result.stats, at: Date.now() });
       saveDraft(null);
-      play('done', soundRef.current);
-    } else {
-      play('error', soundRef.current);
     }
     setPhase(result);
   }, []);
 
   const next = useCallback(() => {
     const d = draftRef.current;
+    if (!d || d.at === 'intro') return;
+    if (!isAnswered(d.at, d.answers)) return;
+    const path = pathFor(d.answers);
+    const i = path.indexOf(d.at);
+    if (i === path.length - 1) return void submit();
+    go(path[i + 1]);
+  }, [go, submit]);
+
+  const back = useCallback(() => {
+    const d = draftRef.current;
     if (!d) return;
-    const s = SCREENS[d.screen];
-    if (s.kind === 'q' && !isAnswered(s.q, d.answers)) return;
-    if (s.kind === 'q' && s.q === 'q11') {
-      if (!(d.answers.recent_experience ?? '').trim() && !storyNudged) {
-        setStoryNudged(true);
-        return;
-      }
-      void submit();
-      return;
-    }
-    go(d.screen + 1);
-  }, [go, storyNudged, submit]);
+    const i = indexOf(d);
+    go(i <= 0 ? 'intro' : pathFor(d.answers)[i - 1]);
+  }, [go]);
 
   const pick = useCallback(
     (patch: Partial<Answers>, autoAdvance: boolean) => {
       const d = draftRef.current;
-      if (!d) return;
-      const s = SCREENS[d.screen];
-      const wasAnswered = s.kind === 'q' && isAnswered(s.q, d.answers);
+      if (!d || d.at === 'intro') return;
+      const q = d.at;
+      const before = isAnswered(q, d.answers);
       set(patch);
-      play('select', soundRef.current);
-      // Move on automatically only the first time; when revisiting, let people change their mind in peace.
-      if (autoAdvance && !wasAnswered && s.kind === 'q') {
+      const after = isAnswered(q, { ...d.answers, ...patch });
+      // Move on automatically only when the screen first becomes complete; when revisiting, let people change their mind in peace.
+      if (autoAdvance && !before && after) {
         window.clearTimeout(autoTimer.current);
-        autoTimer.current = window.setTimeout(next, s.q === 'q7' ? 950 : 450);
+        autoTimer.current = window.setTimeout(next, 450);
       }
     },
     [next, set],
   );
 
-  // Enter continues (except inside the story box or on a focused button, which handle Enter themselves).
+  // Enter continues (except inside text areas or on focused buttons and options, which handle Enter themselves).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing || phase.kind !== 'quest') return;
       const t = e.target as HTMLElement;
-      if (t.closest('textarea, button, a, [role="radio"], [role="checkbox"]')) return;
-      if (screen?.kind !== 'q') return;
+      if (t.closest('textarea, button, a, input[type="range"], [role="radio"], [role="checkbox"]')) return;
+      if (!draftRef.current || draftRef.current.at === 'intro') return;
       e.preventDefault();
       next();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, phase.kind, screen]);
+  }, [next, phase.kind]);
 
   useEffect(() => () => window.clearTimeout(autoTimer.current), []);
-
-  const toggleSound = () => {
-    const on = !sound;
-    setSound(on);
-    saveSound(on);
-    soundRef.current = on;
-    play('select', on);
-  };
 
   const another = () => {
     saveCompleted(null);
@@ -252,7 +207,6 @@ export function Quest() {
     draftRef.current = d;
     saveDraft(d);
     setDraft(d);
-    setStoryNudged(false);
     setPhase({ kind: 'quest' });
     window.scrollTo({ top: 0 });
   };
@@ -266,17 +220,18 @@ export function Quest() {
     );
   }
 
-  const done = phase.kind === 'done';
-  const xp = computeXp(screenIdx, done ? phase.answers : answers, done);
-  const answeredCount = done ? 11 : SCREENS.slice(0, screenIdx).filter((s) => s.kind === 'q').length;
-  const currentLevel = screen.kind === 'q' ? levelOf(screen.q).n : screen.kind === 'level' ? screen.completed + 1 : 1;
-  const showChrome = phase.kind === 'quest' && screen.kind === 'q';
+  const answers = draft.answers ?? emptyAnswers();
+  const path = pathFor(answers);
+  // A screen that no longer belongs to the path (only possible with stale saved state) falls back to the week.
+  const at: Draft['at'] = draft.at === 'intro' || path.includes(draft.at) ? draft.at : 'week';
+  const step = at === 'intro' ? 0 : path.indexOf(at) + 1;
+  const showChrome = phase.kind === 'quest' && at !== 'intro';
 
   let content: React.ReactNode;
   let key: string;
   if (phase.kind === 'done') {
     key = 'done';
-    content = <Done answers={phase.answers} xp={xp} onAnother={another} />;
+    content = <Done answers={phase.answers} stats={phase.stats} onAnother={another} />;
   } else if (phase.kind === 'submitting') {
     key = 'submitting';
     content = <Submitting />;
@@ -289,55 +244,37 @@ export function Quest() {
         onRetry={() => void submit()}
         onReview={() => {
           setPhase({ kind: 'quest' });
-          go(screenOf(phase.field ?? 'q11'));
+          go(phase.field && path.includes(phase.field) ? phase.field : path[path.length - 1]);
         }}
       />
     );
-  } else if (screen.kind === 'intro') {
+  } else if (at === 'intro') {
     key = 'intro';
-    content = <Intro onStart={() => go(1)} honeypot={draft.honeypot} setHoneypot={(v) => update((d) => ({ ...d, honeypot: v }))} />;
-  } else if (screen.kind === 'level') {
-    key = `level-${screen.completed}`;
-    content = <LevelUp completed={screen.completed} onContinue={() => go(screenIdx + 1)} />;
+    content = <Intro onStart={() => go(path[0])} honeypot={draft.honeypot} setHoneypot={(v) => update((d) => ({ ...d, honeypot: v }))} />;
   } else {
-    const q = screen.q;
-    const n = SCREENS.slice(0, screenIdx + 1).filter((s) => s.kind === 'q').length;
-    const copy = QUESTION_COPY[q](answers);
-    const Body = QUESTION_BODY[q];
-    key = q;
+    const copy = QUESTION_COPY[at](answers);
+    const Body = QUESTION_BODY[at];
+    key = at;
     content = (
       <section aria-labelledby="question-title" className="pb-6 pt-7">
-        <p className="t-eyebrow text-coral">
-          {levelOf(q).name} · Question {n} of 11
-        </p>
         <QuestionTitle>{copy.title}</QuestionTitle>
         {copy.helper && <p className="mt-3 text-[1.02rem] text-ink-soft">{copy.helper}</p>}
         <div className="mt-7">
-          <Body
-            a={answers}
-            set={set}
-            pick={pick}
-            order={draft.order}
-            storyNudged={storyNudged}
-            onSkipRecall={() => {
-              set({ recall_skipped: true });
-              go(screenIdx + 1);
-            }}
-          />
+          <Body a={answers} set={set} pick={pick} order={draft.order} />
         </div>
       </section>
     );
   }
 
-  const canContinue = screen.kind === 'q' && isAnswered(screen.q, answers);
-  const isLast = screen.kind === 'q' && screen.q === 'q11';
-  const storyEmpty = !(answers.recent_experience ?? '').trim();
+  const q = at === 'intro' ? null : at;
+  const canContinue = q !== null && isAnswered(q, answers);
+  const isLast = q !== null && path.indexOf(q) === path.length - 1;
+  const skipLabel = q === 'annoy' && !answers.annoyance.trim();
 
   return (
     <Shell>
       <div className="sticky top-0 z-20 -mx-4 bg-cream/90 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md sm:-mx-6 sm:px-6">
-        <Header xp={xp} sound={sound} onToggleSound={toggleSound} showXp={screenIdx > 0 || done} />
-        {showChrome && <Progress answered={answeredCount} currentLevel={currentLevel} />}
+        <Header step={showChrome ? step : undefined} total={showChrome ? path.length : undefined} />
       </div>
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
@@ -352,7 +289,7 @@ export function Quest() {
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
           <ScrollTopOnMount />
           {content}
@@ -364,7 +301,7 @@ export function Quest() {
           <div className="pointer-events-auto flex items-center gap-3">
             <button
               type="button"
-              onClick={() => go(screenIdx - 1)}
+              onClick={back}
               className="grid size-13 shrink-0 place-items-center rounded-full border-2 border-line bg-paper text-ink transition-colors hover:border-line-strong"
               aria-label="Back"
             >
@@ -372,16 +309,16 @@ export function Quest() {
                 <path d="M16 10H5M9 5.5 4.5 10 9 14.5" />
               </svg>
             </button>
-            <Button onClick={next} disabled={!canContinue} className="flex-1" aria-describedby={!canContinue ? 'continue-hint' : undefined} variant={isLast ? 'coral' : 'primary'}>
-              {isLast ? (storyEmpty && storyNudged ? 'Finish anyway' : 'Finish quest') : 'Continue'}
+            <Button onClick={next} disabled={!canContinue} className="flex-1" aria-describedby={!canContinue ? 'continue-hint' : undefined} variant={isLast ? 'coral' : skipLabel ? 'ghost' : 'primary'}>
+              {isLast ? 'Finish' : skipLabel ? 'Skip' : 'Continue'}
             </Button>
           </div>
-          {!canContinue && (
+          {!canContinue && q && (
             <p id="continue-hint" className="mt-2 text-center text-xs font-medium text-ink-mute">
-              {screen.kind === 'q' && screen.q === 'q8' ? 'Fill in all three parts to continue' : 'Answer to continue'}
+              {HINTS[q] ?? 'Answer to continue'}
             </p>
           )}
-          {isLast && <p className="mt-2 text-center text-xs text-ink-mute">Finishing sends your anonymous answers to our research database.</p>}
+          {isLast && canContinue && <p className="mt-2 text-center text-xs text-ink-mute">Finishing sends your anonymous answers.</p>}
         </div>
       )}
     </Shell>
@@ -403,7 +340,7 @@ function QuestionTitle({ children }: { children: React.ReactNode }) {
     ref.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <h1 id="question-title" ref={ref} tabIndex={-1} className="t-question mt-3 outline-none">
+    <h1 id="question-title" ref={ref} tabIndex={-1} className="t-question outline-none">
       {children}
     </h1>
   );

@@ -1,84 +1,80 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type { Answers } from '@/lib/answers';
-import { personaFor } from '@/lib/persona';
-import { LEVELS, MEAL_PRIORITIES, PURCHASE_FREQUENCIES, XP_PER_LEVEL, labelOf } from '@/lib/questions';
-import { Token } from './Token';
-import { Button, cx } from './ui';
+import { isShortPath, outsideCount, type Answers } from '@/lib/answers';
+import { loadOptedIn, saveOptedIn } from '@/lib/client/session';
+import { AREAS, PAINS, PRICES, labelOf, roleGroupLabel } from '@/lib/questions';
+import type { Stats } from '@/lib/schema';
+import { STUDY_NAME } from './Chrome';
+import { SourceIcon } from './Questions';
+import { Button, TextField, cx } from './ui';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-function Burst() {
-  // Little confetti burst from the token: coral, gold, ink, sage.
-  const colours = ['#e85d3f', '#f2b544', '#16332a', '#9cc58a'];
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden>
-      {Array.from({ length: 18 }, (_, i) => {
-        const angle = (i / 18) * Math.PI * 2;
-        const dist = 90 + (i % 3) * 28;
-        return (
-          <motion.span
-            key={i}
-            className={cx('absolute left-1/2 top-1/2 block', i % 2 ? 'h-2.5 w-1.5 rounded-sm' : 'size-2 rounded-full')}
-            style={{ backgroundColor: colours[i % colours.length] }}
-            initial={{ x: 0, y: 0, opacity: 0, rotate: 0 }}
-            animate={{ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, opacity: [0, 1, 0], rotate: 180 + i * 20 }}
-            transition={{ duration: 1.1, delay: 0.35, ease: 'easeOut' }}
-          />
-        );
-      })}
-    </div>
-  );
+function useFocusOnMount<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return ref;
 }
+
+const PLATE_ROW = ['home', 'app', 'canteen', 'out', 'mess'];
 
 export function Intro({ onStart, honeypot, setHoneypot }: { onStart: () => void; honeypot: string; setHoneypot: (v: string) => void }) {
   return (
     <div className="pb-10 pt-8 md:pt-14">
       <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="t-eyebrow text-coral">
-        A 3-minute food game
+        A Bengaluru lunch study · 90 seconds
       </motion.p>
       <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.6, ease }} className="font-display mt-3 text-[clamp(3rem,15vw,5.2rem)] font-medium leading-[0.92]">
-        The Food <span className="italic text-coral">Quest</span>
+        Lunch, <span className="italic text-coral">honestly.</span>
       </motion.h1>
-      <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.6, ease }} className="font-display mt-4 text-[clamp(1.35rem,5.4vw,1.8rem)] leading-tight">
-        Decode Bengaluru’s food habits.
-      </motion.p>
-      <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18, duration: 0.6, ease }} className="mt-4 max-w-[34ch] text-[1.05rem] leading-relaxed text-ink-soft">
-        A quick interactive experience exploring how Bengaluru eats, chooses and spends on everyday meals.
+      <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.6, ease }} className="mt-5 max-w-[34ch] text-[1.12rem] leading-relaxed text-ink-soft">
+        How do students and office-goers in Bengaluru really do weekday lunch? Nine quick questions. No right answers.
       </motion.p>
 
-      <ol className="mt-8 grid gap-2.5" aria-label="Three levels">
-        {LEVELS.map((l, i) => (
-          <motion.li
-            key={l.n}
-            initial={{ opacity: 0, x: -14 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.25 + i * 0.08, duration: 0.5, ease }}
-            className={cx('flex items-center gap-4 rounded-[var(--radius-card)] border-2 p-3 pr-4', i === 0 ? 'border-ink bg-paper shadow-[var(--shadow-lift)]' : 'border-line bg-paper/60')}
+      <div className="mt-8 flex gap-2.5" aria-hidden>
+        {PLATE_ROW.map((code, i) => (
+          <motion.span
+            key={code}
+            initial={{ opacity: 0, y: 14, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ delay: 0.2 + i * 0.07, type: 'spring', stiffness: 260, damping: 18 }}
+            className={cx(
+              'grid size-12 place-items-center rounded-full border-2 border-ink/80',
+              ['bg-sage text-ink', 'bg-coral text-paper', 'bg-gold-soft text-ink', 'bg-ink text-cream', 'bg-gold text-ink'][i],
+            )}
           >
-            <Token kind={l.token} locked={i > 0} size={52} />
-            <div className="min-w-0 flex-1">
-              <p className="t-eyebrow text-ink-mute">Level {l.n}</p>
-              <p className="font-display text-[1.2rem] font-medium leading-tight">{l.name}</p>
-              <p className="text-sm text-ink-mute">{l.blurb}</p>
-            </div>
-            <span className="text-xs font-bold text-ink-mute">{l.questions.length} Qs</span>
-          </motion.li>
+            <SourceIcon code={code} className="size-6" />
+          </motion.span>
         ))}
-      </ol>
+      </div>
 
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="mt-8">
+      <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} className="mt-8 grid gap-2 text-[1rem] font-medium">
+        {['About 90 seconds', 'Anonymous: no name, number or email', 'See how your lunch compares at the end'].map((t) => (
+          <li key={t} className="flex items-center gap-2.5">
+            <span className="grid size-5 place-items-center rounded-full bg-ink text-cream" aria-hidden>
+              <svg viewBox="0 0 16 16" className="size-3">
+                <path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            {t}
+          </li>
+        ))}
+      </motion.ul>
+
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="mt-9">
         <Button onClick={onStart} className="w-full sm:w-auto sm:px-10">
-          Start the quest
+          Start
           <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
             <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
           </svg>
         </Button>
         <p className="mt-4 text-sm leading-relaxed text-ink-mute">
-          11 questions · about 3 minutes · fully anonymous. We never ask for your name, number, email or location. By starting, you agree to share your anonymous answers for research.{' '}
+          By starting, you agree to share your anonymous answers for research. Nothing is saved until you press Finish.{' '}
           <Link href="/privacy" className="font-semibold text-ink underline decoration-line-strong underline-offset-4">
             Privacy
           </Link>
@@ -94,60 +90,23 @@ export function Intro({ onStart, honeypot, setHoneypot }: { onStart: () => void;
   );
 }
 
-export function LevelUp({ completed, onContinue }: { completed: 1 | 2; onContinue: () => void }) {
-  const done = LEVELS[completed - 1];
-  const next = LEVELS[completed];
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
-  return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center py-10 text-center">
-      <div className="relative grid place-items-center">
-        <Burst />
-        <motion.div initial={{ scale: 0.2, rotate: -200, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14, delay: 0.1 }}>
-          <Token kind={done.token} size={132} />
-        </motion.div>
-      </div>
-      <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="t-eyebrow mt-8 text-coral">
-        Level {done.n} complete · +{XP_PER_LEVEL} XP
-      </motion.p>
-      <motion.h1 ref={heading} tabIndex={-1} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, ease }} className="t-question mt-3 outline-none">
-        You collected the {done.tokenName}.
-      </motion.h1>
-
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85, ease }} className="mt-8 flex w-full max-w-sm items-center gap-4 rounded-[var(--radius-card)] border-2 border-ink bg-paper p-3 pr-4 text-left shadow-[var(--shadow-lift)]">
-        <motion.div initial={{ rotateY: 0 }} animate={{ rotateY: 360 }} transition={{ delay: 1.1, duration: 0.8, ease }}>
-          <Token kind={next.token} locked size={52} />
-        </motion.div>
-        <div className="min-w-0 flex-1">
-          <p className="t-eyebrow text-coral">Unlocked · Level {next.n}</p>
-          <p className="font-display text-[1.2rem] font-medium leading-tight">{next.name}</p>
-          <p className="text-sm text-ink-mute">{next.blurb}</p>
-        </div>
-      </motion.div>
-
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }} className="mt-8 w-full max-w-sm">
-        <Button onClick={onContinue} className="w-full" autoFocus>
-          Play Level {next.n}
-        </Button>
-      </motion.div>
-    </div>
-  );
-}
-
 export function Submitting() {
   return (
     <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center" role="status" aria-live="polite">
-      <div className="flex gap-3" aria-hidden>
-        {LEVELS.map((l, i) => (
-          <motion.div key={l.n} animate={{ y: [0, -16, 0] }} transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.14, ease: 'easeInOut' }}>
-            <Token kind={l.token} size={56} />
-          </motion.div>
+      <div className="flex gap-2.5" aria-hidden>
+        {PLATE_ROW.slice(0, 3).map((code, i) => (
+          <motion.span
+            key={code}
+            animate={{ y: [0, -14, 0] }}
+            transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.14, ease: 'easeInOut' }}
+            className={cx('grid size-12 place-items-center rounded-full border-2 border-ink/80', ['bg-sage text-ink', 'bg-coral text-paper', 'bg-gold-soft text-ink'][i])}
+          >
+            <SourceIcon code={code} className="size-6" />
+          </motion.span>
         ))}
       </div>
-      <p className="t-question mt-8">Decoding your food DNA…</p>
-      <p className="mt-3 text-ink-mute">Saving your answers. This takes a second.</p>
+      <p className="t-question mt-8">Saving your answers…</p>
+      <p className="mt-3 text-ink-mute">This takes a second.</p>
     </div>
   );
 }
@@ -159,10 +118,7 @@ export function SubmitError({ kind, onRetry, onReview, busy }: { kind: 'network'
     rate: { title: 'Too many tries, too fast.', body: 'Wait a minute, then try again.' },
     invalid: { title: 'One answer needs another look.', body: 'Something didn’t come through properly. We’ll take you to it.' },
   }[kind];
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
+  const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
     <div className="flex min-h-[70dvh] flex-col items-center justify-center py-10 text-center" role="alert">
       <div className="grid size-20 place-items-center rounded-full border-2 border-ink bg-coral-soft" aria-hidden>
@@ -194,23 +150,162 @@ export function SubmitError({ kind, onRetry, onReview, busy }: { kind: 'network'
   );
 }
 
-export function Done({ answers, xp, onAnother }: { answers: Answers; xp: number; onAnother: () => void }) {
-  const persona = personaFor(answers);
-  const plates = PURCHASE_FREQUENCIES.find((f) => f.code === answers.purchase_frequency)?.plates ?? 0;
-  const [shared, setShared] = useState<'idle' | 'copied'>('idle');
-  const heading = useRef<HTMLHeadingElement>(null);
+const PRICED = new Set<string>(PRICES.map((p) => p.code).filter((c) => c !== 'cant_remember' && c !== 'included'));
+
+function groupName(stats: Stats, a: Answers) {
+  if (stats.scope === 'all') return 'Everyone so far';
+  const group = roleGroupLabel(a.role);
+  if (stats.scope === 'area_role' && a.area !== 'other') return `${group} in ${labelOf(AREAS, a.area)}`;
+  return group;
+}
+
+function Compare({ answers, stats }: { answers: Answers; stats: Stats | null }) {
+  const short = isShortPath(answers);
+  const outside = outsideCount(answers.week);
+
+  if (!stats || stats.scope === 'none') {
+    return (
+      <article className="relative mx-auto mt-8 max-w-sm overflow-hidden rounded-[1.6rem] border-2 border-ink bg-ink p-6 text-left text-cream shadow-[var(--shadow-lift)]" aria-label="How you compare">
+        <div className="absolute -bottom-16 -right-14 size-44 rounded-full bg-coral/90" aria-hidden />
+        <p className="relative t-eyebrow text-cream/60">You vs Bengaluru</p>
+        <p className="relative font-display mt-2 text-[1.7rem] font-medium leading-tight">
+          {stats ? `You’re one of the first ${Math.max(stats.n, 1)}.` : 'You’re early.'}
+        </p>
+        <p className="relative mt-3 max-w-[26ch] text-cream/75">Once 30 people have answered, this card shows how your lunch compares with people like you.</p>
+        <p className="relative mt-6 text-sm text-cream/60">Your week: {outside} of 5 lunches from outside home.</p>
+      </article>
+    );
+  }
+
+  const rows: { label: string; you?: string; them: string }[] = [
+    { label: 'Lunches from outside home last week (average)', you: `${outside} of 5`, them: stats.avg_outside != null ? `${stats.avg_outside} of 5` : '—' },
+  ];
+  if (!short && stats.top_price) {
+    rows.push({ label: 'Last lunch cost (most common)', you: PRICED.has(answers.last_price ?? '') ? labelOf(PRICES, answers.last_price) : undefined, them: labelOf(PRICES, stats.top_price) });
+  }
+  if (stats.pct_heavy != null) {
+    rows.push({ label: 'Felt heavy or sleepy after lunch', you: short ? undefined : answers.felt.includes('heavy') ? 'Yes' : 'No', them: `${stats.pct_heavy}%` });
+  }
+  if (stats.top_pain) {
+    rows.push({ label: 'Biggest annoyance', you: !short && answers.biggest_pain === stats.top_pain ? 'Same' : undefined, them: labelOf(PAINS, stats.top_pain) });
+  }
+
+  return (
+    <article className="relative mx-auto mt-8 max-w-sm overflow-hidden rounded-[1.6rem] border-2 border-ink bg-ink p-6 text-left text-cream shadow-[var(--shadow-lift)]" aria-label="How you compare">
+      <div className="absolute -right-14 -top-16 size-40 rounded-full bg-coral/90" aria-hidden />
+      <p className="relative t-eyebrow text-cream/60">You vs Bengaluru</p>
+      <p className="relative font-display mt-2 max-w-[14ch] text-[1.7rem] font-medium leading-tight">{groupName(stats, answers)}</p>
+      <p className="relative mt-1 text-sm text-cream/60">Based on {stats.n} answers</p>
+      <dl className="relative mt-5 grid gap-4 border-t border-cream/15 pt-5">
+        {rows.map((r) => (
+          <div key={r.label}>
+            <dt className="text-sm text-cream/60">{r.label}</dt>
+            <dd className="mt-1 flex items-baseline justify-between gap-3">
+              <span className="text-[1.05rem] font-semibold">{r.them}</span>
+              {r.you && (
+                <span className="shrink-0 rounded-full bg-cream/12 px-2.5 py-0.5 text-sm font-semibold">
+                  You: {r.you}
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}
+
+function OptIn() {
+  const [phone, setPhone] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'invalid' | 'error'>('idle');
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
+    if (loadOptedIn()) setState('done');
   }, []);
+
+  const send = async () => {
+    if (state === 'sending') return;
+    setState('sending');
+    try {
+      const res = await fetch('/api/optin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ whatsapp: phone }) });
+      if (res.ok) {
+        saveOptedIn(true);
+        setState('done');
+      } else setState(res.status === 422 ? 'invalid' : 'error');
+    } catch {
+      setState('error');
+    }
+  };
+
+  return (
+    <section className="mx-auto mt-6 max-w-sm rounded-[1.6rem] border-2 border-line bg-paper p-5 text-left" aria-labelledby="optin-title">
+      <AnimatePresence mode="wait" initial={false}>
+        {state === 'done' ? (
+          <motion.div key="done" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} role="status">
+            <p id="optin-title" className="font-display text-[1.35rem] font-medium leading-snug">
+              You’re on the list.
+            </p>
+            <p className="mt-2 text-ink-soft">We’ll message you on WhatsApp to set up a time. Lunch is on us.</p>
+          </motion.div>
+        ) : (
+          <motion.form
+            key="form"
+            exit={{ opacity: 0 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <p id="optin-title" className="font-display text-[1.35rem] font-medium leading-snug">
+              Up for a 10-minute chat? We’ll buy you lunch.
+            </p>
+            <p className="mt-2 text-[0.95rem] text-ink-soft">Totally optional. Leave your WhatsApp number and we’ll reach out.</p>
+            <TextField
+              label="WhatsApp number"
+              hideLabel
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              placeholder="10-digit mobile number"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (state === 'invalid' || state === 'error') setState('idle');
+              }}
+              maxLength={20}
+              className="mt-4"
+              aria-invalid={state === 'invalid'}
+              aria-describedby="optin-note"
+            />
+            {(state === 'invalid' || state === 'error') && (
+              <p className="mt-2 text-sm font-semibold text-coral-deep" role="alert">
+                {state === 'invalid' ? 'That doesn’t look like a 10-digit Indian mobile number.' : 'Couldn’t save that. Try again in a moment.'}
+              </p>
+            )}
+            <Button type="submit" variant="primary" disabled={phone.replace(/\D/g, '').length < 10 || state === 'sending'} className="mt-3 w-full">
+              {state === 'sending' ? 'Saving…' : 'Count me in'}
+            </Button>
+            <p id="optin-note" className="mt-3 text-xs leading-relaxed text-ink-mute">
+              Stored separately from your answers, so it can’t be matched to them. Used only to invite you to this chat.
+            </p>
+          </motion.form>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+export function Done({ answers, stats, onAnother }: { answers: Answers; stats: Stats | null; onAnother: () => void }) {
+  const [shared, setShared] = useState(false);
+  const heading = useFocusOnMount<HTMLHeadingElement>();
 
   const share = async () => {
     const url = `${window.location.origin}/?utm_source=share`;
-    const text = 'I just decoded my Bengaluru food habits. 11 questions, 3 minutes. Try The Food Quest:';
+    const text = 'A 90-second study on how Bengaluru does weekday lunch. Took me a minute:';
     try {
-      if (navigator.share) await navigator.share({ title: 'The Food Quest', text, url });
+      if (navigator.share) await navigator.share({ title: STUDY_NAME, text, url });
       else {
         await navigator.clipboard.writeText(`${text} ${url}`);
-        setShared('copied');
+        setShared(true);
       }
     } catch {
       /* dismissed */
@@ -218,73 +313,38 @@ export function Done({ answers, xp, onAnother }: { answers: Answers; xp: number;
   };
 
   return (
-    <div className="pb-12 pt-6 text-center">
-      <div className="relative mx-auto grid w-fit place-items-center">
-        <Burst />
-        <div className="flex -space-x-4">
-          {LEVELS.map((l, i) => (
-            <motion.div key={l.n} initial={{ y: 40, opacity: 0, rotate: -30 }} animate={{ y: 0, opacity: 1, rotate: (i - 1) * 10 }} transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.1 + i * 0.12 }}>
-              <Token kind={l.token} size={88} />
-            </motion.div>
-          ))}
-        </div>
-      </div>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="t-eyebrow mt-7 text-coral">
-        Quest complete · {xp} XP
-      </motion.p>
-      <motion.h1 ref={heading} tabIndex={-1} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, ease }} className="t-question mt-3 outline-none">
-        Thank you. Your answers are in.
+    <div className="pb-12 pt-8 text-center">
+      <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="mx-auto grid size-16 place-items-center rounded-full bg-coral text-paper" aria-hidden>
+        <svg viewBox="0 0 16 16" className="size-8">
+          <path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </motion.div>
+      <motion.h1 ref={heading} tabIndex={-1} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, ease }} className="t-question mt-6 outline-none">
+        Thank you. That’s genuinely useful.
       </motion.h1>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="mx-auto mt-3 max-w-[36ch] text-ink-soft">
-        You just helped map how Bengaluru really eats. Here’s your food card.
+      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mx-auto mt-3 max-w-[34ch] text-ink-soft">
+        Your answers are in. Here’s how your lunch compares.
       </motion.p>
 
-      <motion.article
-        initial={{ opacity: 0, y: 30, rotate: -2 }}
-        animate={{ opacity: 1, y: 0, rotate: -1 }}
-        transition={{ delay: 0.85, type: 'spring', stiffness: 120, damping: 16 }}
-        className="relative mx-auto mt-8 max-w-sm overflow-hidden rounded-[1.6rem] border-2 border-ink bg-ink p-6 text-left text-cream shadow-[var(--shadow-lift)]"
-        aria-label="Your food card"
-      >
-        <div className="absolute -bottom-16 -right-14 size-44 rounded-full bg-coral/90" aria-hidden />
-        <p className="relative t-eyebrow text-cream/60">Your food card</p>
-        <p className="relative font-display mt-2 text-[2rem] font-medium leading-none">{persona.name}</p>
-        <p className="relative mt-2 text-cream/75">{persona.line}</p>
+      <motion.div initial={{ opacity: 0, y: 30, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: -1 }} transition={{ delay: 0.4, type: 'spring', stiffness: 120, damping: 16 }}>
+        <Compare answers={answers} stats={stats} />
+      </motion.div>
 
-        <dl className="relative mt-6 grid gap-4 border-t border-cream/15 pt-5 text-sm">
-          <div>
-            <dt className="text-cream/55">Weekday base</dt>
-            <dd className="mt-0.5 text-[1.05rem] font-semibold">{answers.neighbourhood?.trim()}</dd>
-          </div>
-          <div>
-            <dt className="text-cream/55">What matters most</dt>
-            <dd className="mt-1.5 flex flex-wrap gap-1.5">
-              {answers.meal_priorities.map((p) => (
-                <span key={p} className="rounded-full bg-cream/12 px-2.5 py-1 font-medium">
-                  {labelOf(MEAL_PRIORITIES, p)}
-                </span>
-              ))}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-cream/55">Bought meals this week</dt>
-            <dd className="mt-2 flex gap-1.5" aria-label={`${plates} of 7 days`}>
-              {Array.from({ length: 7 }, (_, i) => (
-                <span key={i} className={cx('size-5 rounded-full border-2', i < plates ? 'border-gold bg-gold' : 'border-cream/25')} />
-              ))}
-            </dd>
-          </div>
-        </dl>
-      </motion.article>
+      {answers.age_group !== 'under_18' && (
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+          <OptIn />
+        </motion.div>
+      )}
 
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }} className="mx-auto mt-8 flex max-w-sm flex-col gap-3">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75 }} className="mx-auto mt-8 flex max-w-sm flex-col gap-3">
         <Button variant="coral" onClick={share}>
-          {shared === 'copied' ? 'Link copied. Send it on!' : 'Send the quest to a friend'}
+          {shared ? 'Link copied. Send it on!' : 'Send this to a friend'}
         </Button>
         <Button variant="quiet" onClick={onAnother}>
-          Someone else want to play on this phone?
+          Someone else want to answer on this phone?
         </Button>
       </motion.div>
     </div>
   );
 }
+

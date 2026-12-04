@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* The Food Quest — warm cream, deep forest ink, a controlled coral accent. */
+/* Lunch, honestly — warm cream, deep forest ink, a controlled coral accent. */
 @theme {
   --color-cream: #f6f0e4;
   --color-paper: #fffbf3;
@@ -90,6 +90,56 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* Budget slider: filled coral up to the thumb (--pct set inline), big thumb for thumbs. */
+.budget {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.budget::-webkit-slider-runnable-track {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-coral) var(--pct), var(--color-line) var(--pct));
+}
+.budget::-moz-range-track {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-coral) var(--pct), var(--color-line) var(--pct));
+}
+.budget::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -0.95rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--color-paper);
+  border: 3px solid var(--color-ink);
+  box-shadow: var(--shadow-lift);
+}
+.budget::-moz-range-thumb {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  background: var(--color-paper);
+  border: 3px solid var(--color-ink);
+  box-shadow: var(--shadow-lift);
+}
+.budget:focus-visible {
+  outline: none;
+}
+.budget:focus-visible::-webkit-slider-thumb {
+  outline: 2.5px solid var(--color-coral);
+  outline-offset: 3px;
+}
+.budget:focus-visible::-moz-range-thumb {
+  outline: 2.5px solid var(--color-coral);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

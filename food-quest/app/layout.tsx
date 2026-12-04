@@ -8,23 +8,25 @@ const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display
 // Vercel sets VERCEL_PROJECT_PRODUCTION_URL automatically; NEXT_PUBLIC_SITE_URL overrides it for a custom domain.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
 
-const description = 'A quick interactive experience exploring how Bengaluru eats, chooses and spends on everyday meals. 11 questions, about 3 minutes, fully anonymous.';
+const title = 'Lunch, honestly. A Bengaluru lunch study';
+const description = 'How do students and office-goers in Bengaluru really do weekday lunch? Nine quick questions, about 90 seconds, anonymous.';
+const short = '9 questions. 90 seconds. How does Bengaluru really do lunch?';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'The Food Quest — Decode Bengaluru’s food habits',
+  title,
   description,
-  applicationName: 'The Food Quest',
+  applicationName: 'Lunch, honestly.',
   // A research tool shared by link: keep it out of search results.
   robots: { index: false, follow: false },
   openGraph: {
     type: 'website',
-    siteName: 'The Food Quest',
+    siteName: 'Lunch, honestly.',
     locale: 'en_IN',
-    title: 'The Food Quest — Decode Bengaluru’s food habits',
-    description: '11 questions. 3 minutes. How does Bengaluru really eat?',
+    title,
+    description: short,
   },
-  twitter: { card: 'summary_large_image', title: 'The Food Quest', description: '11 questions. 3 minutes. How does Bengaluru really eat?' },
+  twitter: { card: 'summary_large_image', title, description: short },
   formatDetection: { telephone: false },
 };
 

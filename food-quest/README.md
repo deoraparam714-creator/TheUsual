@@ -1,10 +1,32 @@
-# The Food Quest
+# Lunch, honestly.
 
-A mobile-first, game-style research experience: **11 questions, 3 levels, about 3 minutes**, about how Bengaluru eats, chooses and spends on everyday meals. Answers are saved to a private Supabase (PostgreSQL) database.
+A clean, mobile-first research form: **9 quick questions, about 90 seconds**, on how students and office-goers in Bengaluru really do weekday lunch. It covers pain points, demographics, spending, ordering habits and preferences. Answers go to a private Supabase (PostgreSQL) database. At the end, people see how their lunch compares with others like them.
 
 It is a **separate app** from the main website on purpose:
-- Respondents never see the brand's name, domain, fonts or metadata, so answers aren't biased by the product idea.
+- Respondents never see the brand's name, menu or idea, so answers aren't biased.
 - It deploys on its own to Vercel, from this `food-quest/` folder.
+
+---
+
+## The questions
+
+| # | Screen | What you learn |
+| --- | --- | --- |
+| 1 | **You:** role, age, living situation (one screen) | Segment |
+| 2 | **Where you are at lunchtime** (area chips) and diet | Demand by area |
+| 3 | **Last week, Monday–Friday:** tap each day and tag where lunch came from | Real lunch mix, how often they buy, who you'd replace |
+| 4 | **Last lunch that wasn't from home:** what, cost, how they got it | Actual price and channel |
+| 5 | **Timing:** when they decide, how long they get | Pre-order vs on-demand, the speed promise |
+| 6 | **How that lunch left them feeling** (up to 2) | Pain in their own experience |
+| 7 | **One line: most annoying thing about weekday lunch** (optional, asked before any list) | Unprompted pain |
+| 8 | **Which bothers you most** (pick 1) | Ranked pain |
+| 9 | **What matters most** (up to 3) + **comfortable budget** slider | Preferences and price ceiling |
+
+**Short path:** if all five lunches last week were home food or skipped, screens 4–8 are replaced by one question, *"What would make you buy lunch on a weekday?"*. That keeps non-buyers out of the pain and price numbers. The short path is 5 screens.
+
+**End screen:**
+- **"You vs Bengaluru" card:** compares the person with their role group in their area, or their role group, or everyone. It only uses totals from at least 30 answers. Before that, it says "You're one of the first N".
+- **Optional WhatsApp opt-in:** "Up for a 10-minute chat? We'll buy you lunch." It's stored in a **separate table** with no link to answers and only the date, never the time. It's hidden for under-18s.
 
 ---
 
@@ -12,13 +34,14 @@ It is a **separate app** from the main website on purpose:
 
 | Part | Where |
 | --- | --- |
-| Questions, option codes, levels, XP rules (single source of truth) | `lib/questions.ts` |
+| Questions, option codes, limits, paths (single source of truth) | `lib/questions.ts` |
 | Server validation (Zod) and the exact database row | `lib/schema.ts` |
-| Continue-button rules and the payload builder | `lib/answers.ts` |
-| Submit API (validation, honeypot, rate limit, idempotent insert) | `app/api/submit/route.ts` |
-| Supabase client (server-only) | `lib/server/supabase.ts` |
-| The game UI | `components/Quest.tsx`, `Questions.tsx`, `Screens.tsx`, `Chrome.tsx` |
-| Database table and security | `supabase/migrations/20261204000000_create_survey_responses.sql` |
+| Continue rules, short path, payload builder | `lib/answers.ts` |
+| Submit API (validation, honeypot, rate limit, idempotent insert, comparison) | `app/api/submit/route.ts` |
+| Opt-in API | `app/api/optin/route.ts` |
+| Shared request checks / Supabase client (server-only) | `lib/server/` |
+| The UI | `components/Quest.tsx`, `Questions.tsx`, `Screens.tsx`, `Chrome.tsx`, `ui.tsx` |
+| Tables, security and the comparison function | `supabase/migrations/20261204120000_lunch_study.sql` |
 | Ready-made analysis queries | `supabase/analysis.sql` |
 | Unit tests / API + database test | `tests/schema.test.ts` / `scripts/integration-test.mts` |
 
@@ -27,168 +50,171 @@ It is a **separate app** from the main website on purpose:
 ## Setup, step by step
 
 ### 1. Create a Supabase project
-1. Go to [supabase.com](https://supabase.com), sign in, and click **New project**.
-2. Pick a name (e.g. `food-quest`), set a strong database password (save it in a password manager), and choose the **Mumbai (ap-south-1)** region, which is closest to Bengaluru.
-3. Wait about 2 minutes for it to finish setting up.
+1. Go to [supabase.com](https://supabase.com) and click **New project**.
+2. Name it (e.g. `lunch-study`), set a strong database password (save it in a password manager), and choose the **Mumbai (ap-south-1)** region.
+3. Wait about 2 minutes for it to finish.
 
-### 2. Create the table (run the migration)
-1. In your project, open **SQL Editor**, then **New query**.
-2. Open `supabase/migrations/20261204000000_create_survey_responses.sql` from this folder, copy everything, paste it in, and click **Run**.
-3. You should see "Success. No rows returned". It's safe to run again.
+### 2. Create the tables (run the migration)
+1. Open **SQL Editor**, then **New query**.
+2. Copy everything from `supabase/migrations/20261204120000_lunch_study.sql`, paste it, and click **Run**.
+3. "Success. No rows returned" means it worked. It's safe to run again.
 
 Prefer the command line? From `food-quest/`: `npx supabase login`, then `npx supabase link --project-ref <your-ref>`, then `npx supabase db push`.
 
-What it sets up:
-- **The table:** `survey_responses`.
-- **Row Level Security** turned **on**, with **no public policies**. The public "anon" key can neither read nor write.
-- **Grants:** public table privileges revoked as a second lock.
-- **Inserts:** only the website's server can add rows, using the secret key.
+What it creates:
+- **`lunch_responses`:** one row per finished survey.
+- **`chat_optins`:** WhatsApp numbers, kept separate.
+- **`lunch_stats()`:** returns aggregates only.
+
+Security:
+- **Row Level Security** is on with **no public policies**.
+- Public table and function privileges are revoked.
+- The public "anon" key can't read, write or call anything.
+- Only the website's server, using the secret key, can.
+
+> Ran the earlier "Food Quest" version? Its `survey_responses` table isn't used any more. Delete it when you're ready with `drop table if exists survey_responses;`.
 
 ### 3. Get your two keys
-In Supabase, go to **Project Settings**:
+In **Project Settings**:
 - **Project URL:** under *Data API* (or *API*), e.g. `https://abcd1234.supabase.co`. This is `SUPABASE_URL`.
-- **Secret key:** under *API Keys*, the **`service_role`** key (legacy tab) or a **secret key** (`sb_secret_…`). This is `SUPABASE_SERVICE_ROLE_KEY`.
+- **Secret key:** under *API Keys*, the **`service_role`** key (Legacy tab) or a **secret key** (`sb_secret_…`). This is `SUPABASE_SERVICE_ROLE_KEY`.
 
-> The secret key can read and write everything. Never put it in front-end code, a `NEXT_PUBLIC_` variable, a screenshot or a chat. This app only uses it on the server.
+> The secret key can read and write everything. Never put it in front-end code, a `NEXT_PUBLIC_` variable, a screenshot or a chat.
 
 ### 4. Run it on your computer (optional)
 ```bash
 cd food-quest
 npm install
-cp .env.example .env.local      # then paste your two values into .env.local
+cp .env.example .env.local      # paste your two values into .env.local
 npm run dev                     # open http://localhost:3000
 ```
 
 ### 5. Test a submission
-1. Open the site with a test tag: `http://localhost:3000/?utm_source=test`
-2. Play to the end and press **Finish quest**. You should see the "Your answers are in" card.
-3. In Supabase, open **Table Editor**, then `survey_responses`. Your row is there, with `source = test`.
-4. To remove test rows later, run `delete from survey_responses where source = 'test';` in the SQL Editor.
+1. Open the site with a test tag: `…/?utm_source=test`
+2. Answer everything and press **Finish**. You should see "Thank you. That's genuinely useful." and the comparison card.
+3. In Supabase, open **Table Editor**, then `lunch_responses`. Your row is there with `source = test`.
+4. Delete test rows later: `delete from lunch_responses where source = 'test';`
 
-Automated check (inserts a few clearly-marked rows, verifies them, then deletes them):
+Automated check (inserts clearly-marked rows, verifies them, deletes them):
 ```bash
 BASE_URL=http://localhost:3000 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run test:integration
 ```
 
-### 6. View responses
-**Table Editor**, then `survey_responses`. Each row is one completed quest. Click a cell to read long answers such as `recent_experience`.
+### 6. View responses and export CSV
+- **View:** Table Editor, then `lunch_responses`. Click a cell to read long answers such as `annoyance`.
+- **CSV:** Table Editor, then **Export**, then **Export as CSV**. Or run any query from `supabase/analysis.sql` and export the results.
+- **Arrays:** `week`, `felt`, `priorities` and `buy_triggers` export as `{a,b,c}`. In Google Sheets, `=SPLIT(SUBSTITUTE(SUBSTITUTE(A2,"{",""),"}",""),",")` splits them.
 
-### 7. Export to CSV
-- **Quickest:** in Table Editor, open `survey_responses`, then **Export**, then **Export as CSV**.
-- **Filtered:** in SQL Editor, run any query (for example from `supabase/analysis.sql`), then **Export**, then **CSV** on the results.
+### 7. Deploy to Vercel
+1. On [vercel.com](https://vercel.com), click **Add New**, then **Project**, and import this GitHub repository.
+2. **Important:** set **Root Directory** to `food-quest`. Framework is Next.js (auto-detected).
+3. Under **Environment Variables**, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+4. Click **Deploy**. Open the URL, answer once with `?utm_source=test`, and check the row appears in Supabase.
+5. Optional: add a neutral custom domain (one that doesn't reveal the brand), and set `NEXT_PUBLIC_SITE_URL` to it so link previews use it.
 
-Array columns (`meal_sources`, `meal_priorities`) export as `{a,b,c}`. In Google Sheets, `=SPLIT(SUBSTITUTE(SUBSTITUTE(A2,"{",""),"}",""),",")` splits them.
-
-### 8. Deploy to Vercel
-1. Push this repository to GitHub (already done if you're reading this there).
-2. On [vercel.com](https://vercel.com), click **Add New**, then **Project**, and import the repository.
-3. **Important:** set **Root Directory** to `food-quest`. Framework: Next.js (auto-detected). Leave build settings as they are.
-4. Under **Environment Variables**, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (all environments).
-5. Click **Deploy**. Then open the URL, play once with `?utm_source=test`, and check the row appears in Supabase.
-6. Optional: add a neutral custom domain under **Settings**, then **Domains**, and set `NEXT_PUBLIC_SITE_URL` to it so link previews use it. Pick one that doesn't reveal the brand.
-
-### 9. Share it
-Add a campaign tag to every link so you can see which channel brings finishers:
-- `https://your-quest.vercel.app/?utm_source=whatsapp&utm_campaign=college_groups`
+### 8. Share it
+Tag every link so you can see which channel works:
+- `…/?utm_source=whatsapp&utm_campaign=college_groups`
 - `…/?utm_source=instagram&utm_campaign=story_dec`
-- `…/?utm_source=offline&utm_campaign=mesa_desk`, for handing a phone to people in person. After each person finishes, tap "Someone else want to play on this phone?".
+- `…/?utm_source=offline&utm_campaign=mesa_desk`: for handing a phone to people in person. After each person, tap "Someone else want to answer on this phone?".
+
+Aim for roughly half students and half office-goers, and 150–300 usable answers before drawing conclusions.
 
 ---
 
 ## Data dictionary
 
-One row per completed quest. Option **codes** are stored (stable for analysis), not the on-screen labels.
+One row per finished survey. Option **codes** are stored, not on-screen labels.
 
-| Column | Question | Values |
-| --- | --- | --- |
-| `age_group` | Q1 | `under_18`, `18_21`, `22_25`, `26_30`, `31_40`, `above_40` |
-| `occupation` (+ `occupation_other`) | Q2 | `college_student`, `working_professional`, `freelancer`, `entrepreneur`, `other` |
-| `neighbourhood` | Q3 | Free text (suggested areas or typed) |
-| `living_situation` (+ `_other`) | Q4 | `with_family`, `pg_hostel`, `shared_apartment`, `alone`, `other` |
-| `dietary_preference` (+ `_other`) | Q5 | `pure_veg`, `veg_eggs`, `non_veg`, `vegan`, `no_fixed`, `other` |
-| `meal_sources` (array) | Q6 | `home_cooked`, `pg_mess`, `canteen`, `tiffin`, `restaurant_qsr`, `delivery_apps`, `street_food`, `skip_irregular` |
-| `purchase_frequency` | Q7 | `0`, `1_2`, `3_4`, `5_6`, `daily` |
-| `recall_skipped` | Q8 | `true` only if Q7 = `0` and they had no meal to recall |
-| `latest_meal_description` | Q8-A | Free text, e.g. "paneer roll" |
-| `latest_meal_source` (+ `_other`) | Q8-B | `restaurant_qsr`, `delivery_apps`, `street_vendor`, `canteen`, `tiffin`, `pg_mess`, `other` |
-| `latest_meal_price` | Q8-C | `below_100`, `100_149`, `150_199`, `200_249`, `250_plus`, `free_included`, `cannot_remember` |
-| `meal_priorities` (array, 1–3) | Q9 | `affordable`, `taste`, `portion`, `convenience`, `hygiene`, `nutrition`, `protein`, `homely`, `variety`, `consistency`, `offers` |
-| `biggest_frustration` | Q10 | `too_expensive`, `small_portions`, `oily_heavy`, `hard_nutritious`, `hard_protein`, `not_homely`, `inconsistent`, `hygiene`, `little_variety`, `slow_delivery`, `no_problem`, `something_else` |
-| `frustration_other_text` | Q10 | Only when `something_else` |
-| `recent_experience` | Q11 | Optional story (up to 2,000 characters) |
-| `completion_duration_seconds` | | Seconds from Start to Finish |
-| `flagged_fast` | | `true` if finished in under 40 s (consider excluding these) |
-| `device_type` | | `mobile`, `tablet`, `desktop` |
-| `source`, `utm_medium`, `utm_campaign` | | From the link (`utm_source`, `source` or `ref`) |
-| `survey_version` | | `2026-12-v1`. Bump it in `lib/questions.ts` whenever you change questions or codes |
+| Column | Values |
+| --- | --- |
+| `role` (`role_group` merges hybrid into office) | `student`, `office`, `hybrid`, `wfh`, `other` |
+| `age_group` | `under_18`, `18_21`, `22_25`, `26_30`, `31_40`, `40_plus` |
+| `living` | `family`, `pg`, `flatmates`, `alone` |
+| `area` (+ `area_other`) | `koramangala`, `hsr`, `btm`, `bellandur_orr`, `whitefield`, `electronic_city`, `indiranagar`, `cbd`, `manyata_hebbal`, `jp_jayanagar`, `other` |
+| `diet` | `veg`, `egg`, `nonveg`, `jain`, `vegan` |
+| `week` (5 items, Mon→Fri) | `home`, `canteen`, `app`, `out`, `mess`, `skipped` |
+| `outside_lunches` | 0–5: days not `home` or `skipped` |
+| `short_path` | `true` when `outside_lunches = 0` |
+| `last_dish` | Free text, e.g. "veg thali" |
+| `last_price` | `under_100`, `100_150`, `150_200`, `200_250`, `250_300`, `300_plus`, `included`, `cant_remember` |
+| `last_channel` | `app`, `walk`, `canteen`, `mess`, `group`, `other` |
+| `decide_when` | `night_before`, `morning`, `hour_before`, `when_hungry` |
+| `time_available` | `under_20`, `20_40`, `40_60`, `flexible` |
+| `felt` (0–2) | `satisfied`, `heavy`, `still_hungry`, `overpaid`, `unhealthy`, `meh` |
+| `annoyance` | Optional one-liner (up to 280 characters) |
+| `biggest_pain` | `too_expensive`, `oily_heavy`, `small_portions`, `slow`, `same_options`, `not_proper`, `unhealthy`, `hygiene`, `inconsistent`, `nothing` |
+| `buy_triggers` (short path, 1–2) | `cheap`, `taste`, `fast`, `healthy`, `busy`, `variety`, `none` |
+| `priorities` (1–3) | `price`, `taste`, `filling`, `speed`, `light`, `healthy`, `protein`, `home_style`, `variety`, `hygiene`, `consistency` |
+| `budget_max` | ₹60–400 (400 means "400+") |
+| `completion_seconds`, `flagged_fast` | Flagged if under 25 s (15 s on the short path). Exclude these |
+| `device_type`, `source`, `utm_medium`, `utm_campaign` | From the device and the link |
+| `survey_version` | `2026-12-v2`. Bump it in `lib/questions.ts` whenever questions or codes change |
 
-Never stored: names, phone numbers, emails, GPS, exact addresses or IP addresses.
+`chat_optins`: `whatsapp` (`+91XXXXXXXXXX`), `created_on` (date only).
+
+Never stored with answers: names, phone numbers, emails, GPS, exact addresses or IP addresses.
 
 ---
 
 ## Research design notes
 
-- **No hints about the product.** Nothing on the site mentions a menu, protein products or a brand. The privacy page says honestly that an early-stage food startup runs it, without naming it or the idea.
-- **Order bias reduced:** options in Q6, Q9 and Q10 are shuffled once per respondent. "Skip meals", "No major problem" and "Something else" always stay last. The order is kept when going Back or refreshing.
-- **Real behaviour over opinions:** Q7 asks about the last 7 days and Q8 about one specific recent meal and its actual price, not "what would you pay".
-- **No judgement:** XP is identical for every answer, so no option is "better". The weekly visual shows plates, not scores. Copy says "no right or wrong week".
-- **Q11 nudge without pressure:** if someone tries to finish with an empty story, they see one gentle nudge, then "Finish anyway". The example is hidden behind "Need an example?" and is deliberately about a different situation, to avoid putting words in people's mouths.
-- **Quality flags:** `flagged_fast` marks speed-runners. The honeypot silently drops bots.
-- **Known caveat:** the priorities and frustrations lists include `protein` and `homely` alongside many others. They sit in shuffled lists, but remember that an option being on the list makes it easier to pick. Lean on Q11 stories and `something_else` texts to check what people raise unprompted.
+- **The problem is proved without naming it.** Nothing mentions a brand, a menu, "homely" or "protein" until the last screen's list. Query 10 in `analysis.sql` measures the homely-food gap from behaviour: felt heavy or sleepy, oily food, "nothing feels like a proper meal".
+- **Behaviour before opinions.** Last week's actual lunches and the real price of one specific lunch come before any "what matters" question.
+- **The open question comes before any list,** so people's own words aren't shaped by our options.
+- **Order bias is reduced.** Options in feelings, pain, triggers and priorities are shuffled once per person. "Nothing really" and "Nothing, home food works" stay last. The order is kept on Back and refresh.
+- **Anchoring:** the budget slider shows "₹ ?" until touched, and Finish stays off until it's set.
+- **Known caveat:** "High protein" and "Home-style" appear in the priorities list, which makes them easier to pick. Check them against the open answers (query 12).
 
 ---
 
 ## How it handles failures
 
-- **Saved only after the database confirms.** The success screen appears only after the database confirms the insert.
+- **Success only after the database confirms the insert.**
 - **No duplicates on retry:**
-  - Every quest gets a random ID when it starts, and retries reuse it.
+  - Every survey gets a random ID when it starts, and retries reuse it.
   - The database ignores a second insert with the same ID.
   - So "saved, but the reply was lost" followed by "Try again" still leaves exactly one row.
-- **Answers are kept** in the browser tab (sessionStorage) until success:
-  - Refresh mid-quest and you're back on the same question.
-  - Errors show a friendly retry screen. Offline, server error, too many tries and invalid answers each have their own message.
-- **Refreshing after finishing** shows the food card again. It never resubmits.
+- **Answers are kept** in the browser tab until success:
+  - Refreshing mid-way resumes on the same screen.
+  - Offline, server error, too many tries and invalid answers each get their own retry message.
+- **After finishing,** refreshing shows the result again and never resubmits.
+- **The comparison is a bonus.** If it fails, the answers are still saved and the person still sees success.
 
 ---
 
 ## Test checklist
 
-Status from the build session on 4 Dec 2026.
+Status from the build session on 4 Dec 2026, run on this code.
 
 | Area | Check | Status |
 | --- | --- | --- |
-| Questions | All 11 screens render and accept answers | ✅ Tested (Playwright, iPhone 13 + Pixel 7) |
-| Single choice | Selects, auto-advances the first time only, no auto-advance when revisiting | ✅ Tested |
-| Multi choice | Q6 multi-select, "skip meals" pinned last | ✅ Tested |
-| Max three | Q9 counter "3 of 3 priorities selected", 4th tap blocked | ✅ Tested (UI + server rejects 4) |
-| Other fields | Q5 "Other" text saved; Q10 "Something else" requires text | ✅ Tested |
-| Back | Back keeps answers | ✅ Tested |
-| Required vs optional | Continue disabled until required parts are done; Q11 optional with one nudge | ✅ Tested |
-| Zero purchases | Q8 copy adapts and can be skipped; stored as `recall_skipped = true` | ✅ Tested |
-| Refresh | Mid-quest resumes; after finishing shows the card, no resubmit | ✅ Tested |
-| Mobile layout | No horizontal scroll at 320, 390, 412 px | ✅ Tested |
-| Desktop layout | 1440 px centred column, keyboard flow | ✅ Tested |
-| Keyboard | Focus moves to each question; arrows + Space pick; Enter continues | ✅ Tested |
-| Reduced motion | Flow works with reduced motion | ✅ Tested |
-| Database insert | Real insert, all fields correct | ✅ Tested against **local** PostgreSQL 16 + PostgREST v16.6 (Supabase's API layer) with Supabase's roles. ⚠️ **Not yet tested against a live Supabase project**: no credentials in the build environment. Do step 5 once after setup. |
-| Security | Anon key cannot read or insert (HTTP 401) even with Supabase's auto-expose defaults; secret key not in browser bundles | ✅ Tested locally |
-| Failure handling | Server error shows retry, nothing stored; offline message | ✅ Tested |
-| Retry / duplicates | Lost reply then retry gives exactly 1 row | ✅ Tested |
-| Spam | Honeypot not stored; cross-origin rejected; non-JSON and oversized rejected; rate limit after 8 per 10 min | ✅ Tested |
-| Not configured | Missing keys give a 503 and the retry screen (never a fake success) | ✅ Tested |
-| Unit tests | `npm test` (validation rules) | ✅ 11 passing |
+| Full path | All 9 screens; auto-advance only when a screen first completes; none when revisiting | ✅ Playwright, iPhone 13 |
+| Short path | All-home week → 5 screens; "Nothing" replaces other picks; stored correctly | ✅ Playwright, Pixel 7 |
+| Week tracker | Tap to tag, "Same every day", edit a day, live count | ✅ |
+| Limits | 2 feelings, 3 priorities, 4th blocked with message; server rejects too many | ✅ UI + API |
+| Required vs optional | Continue rules per screen; open answer can be skipped; budget must be set | ✅ |
+| Back / refresh | Back keeps answers; refresh resumes; refresh after finishing shows result, no resubmit | ✅ |
+| Database insert | Every field verified in the database for both paths | ✅ Local PostgreSQL 16 + PostgREST v16.6 with Supabase's roles. ⚠️ **Not yet run against your live Supabase project** (no credentials in the build environment). Do step 5 once after setup |
+| Comparison card | "One of the first" before 30; area + role group with 30+; falls back to role group | ✅ |
+| Opt-in | Normalised to +91, duplicates ignored, invalid explained, hidden for under-18, not linked | ✅ |
+| Security | Anon key can't read tables or call the function (permission denied); secret key not in browser bundles | ✅ Tested locally |
+| Failure handling | 500 shows retry and stores nothing; lost reply then retry gives exactly 1 row | ✅ |
+| Spam | Honeypot not stored; cross-origin, non-JSON and oversized rejected; rate limit after 8 per 10 min | ✅ |
+| Layout | No horizontal scroll at 320 and 390 px; desktop keyboard start, arrows + Space pick | ✅ |
+| Unit tests | `npm test` | ✅ 17 passing |
+| Integration test | `npm run test:integration` | ✅ 33 passing (local) |
 
-Before going live, do yourself:
+Before going live:
 - [ ] Run the migration on your Supabase project (step 2).
-- [ ] Deploy to Vercel with the two env vars (step 8).
-- [ ] Play once on your phone with `?utm_source=test`, confirm the row in Table Editor, then delete it.
-- [ ] Share the link with 5 friends first, read their rows, and fix any confusing wording before the big push.
+- [ ] Deploy to Vercel with the two env vars (step 7).
+- [ ] Answer once on your phone with `?utm_source=test`, confirm the row in Table Editor, then delete it.
+- [ ] Send it to 5 friends first, read their rows, and fix anything confusing before the big push.
 
 ---
 
 ## Limits to know
 
 - **Rate limiting is per server instance** (in memory). It slows abuse but isn't a hard wall on Vercel. Duplicate protection doesn't depend on it.
-- **Sound** is off by default. The speaker button turns on small synthesised blips.
-- **Progress is saved per browser tab.** Closing the tab before finishing loses that attempt. Nothing partial is stored in the database.
+- **Progress is saved per browser tab.** Closing the tab before Finish loses that attempt. Nothing partial is stored.
+- **The comparison card is a snapshot** taken when someone finishes. It doesn't update later.

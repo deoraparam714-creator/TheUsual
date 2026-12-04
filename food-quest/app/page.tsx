@@ -5,7 +5,7 @@ export default function Home() {
     <>
       <Quest />
       <noscript>
-        <p style={{ padding: 24, textAlign: 'center' }}>The Food Quest needs JavaScript to run. Please enable it and reload.</p>
+        <p style={{ padding: 24, textAlign: 'center' }}>This study needs JavaScript to run. Please enable it and reload.</p>
       </noscript>
     </>
   );

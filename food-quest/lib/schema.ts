@@ -1,34 +1,33 @@
 import { z } from 'zod';
 import {
   AGE_GROUPS,
+  AREAS,
+  BUDGET,
+  CHANNELS,
   codes,
-  DIETARY_PREFERENCES,
-  FRUSTRATIONS,
-  LATEST_MEAL_PRICES,
-  LATEST_MEAL_SOURCES,
-  LIVING_SITUATIONS,
+  DECIDE_WHEN,
+  DIETS,
+  FAST_SECONDS,
+  FELT,
+  isOutsideLunch,
+  LIMITS,
+  LIVING,
+  LUNCH_SOURCES,
+  MAX_FELT,
   MAX_PRIORITIES,
-  MEAL_PRIORITIES,
-  MEAL_SOURCES,
-  OCCUPATIONS,
-  PURCHASE_FREQUENCIES,
+  MAX_TRIGGERS,
+  PAINS,
+  PRICES,
+  PRIORITIES,
+  ROLES,
   SURVEY_VERSION,
+  TIME_AVAILABLE,
+  TRIGGERS,
 } from './questions';
 
-export const LIMITS = {
-  neighbourhood: 60,
-  other: 80,
-  mealDescription: 120,
-  frustrationOther: 200,
-  story: 2000,
-  utm: 100,
-} as const;
-
 // Strip control characters, collapse whitespace, trim. Applied to every free-text field.
-const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').replace(/[ \t]+/g, ' ').trim();
-const cleanMultiline = (s: string) => clean(s).replace(/\n{3,}/g, '\n\n');
+const clean = (s: string) => s.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
 
-const text = (max: number) => z.string().max(max * 2).transform(clean).pipe(z.string().max(max));
 /** Optional free text: missing, null or blank all become null. */
 const optionalText = (max: number) =>
   z
@@ -38,37 +37,41 @@ const optionalText = (max: number) =>
     .transform((s) => (s == null ? null : clean(s) || null))
     .pipe(z.string().max(max).nullable());
 
+const optionalEnum = (list: Parameters<typeof codes>[0]) =>
+  z
+    .enum(codes(list))
+    .nullish()
+    .transform((v) => v ?? null);
+
+const multi = (list: Parameters<typeof codes>[0], max: number) => z.array(z.enum(codes(list))).max(max);
+
 export const submissionSchema = z
   .object({
     id: z.uuid(),
+    role: z.enum(codes(ROLES)),
     age_group: z.enum(codes(AGE_GROUPS)),
-    occupation: z.enum(codes(OCCUPATIONS)),
-    occupation_other: optionalText(LIMITS.other),
-    neighbourhood: text(LIMITS.neighbourhood).pipe(z.string().min(2, 'Tell us your area')),
-    living_situation: z.enum(codes(LIVING_SITUATIONS)),
-    living_situation_other: optionalText(LIMITS.other),
-    dietary_preference: z.enum(codes(DIETARY_PREFERENCES)),
-    dietary_preference_other: optionalText(LIMITS.other),
+    living: z.enum(codes(LIVING)),
+    area: z.enum(codes(AREAS)),
+    area_other: optionalText(LIMITS.areaOther),
+    diet: z.enum(codes(DIETS)),
 
-    meal_sources: z.array(z.enum(codes(MEAL_SOURCES))).min(1).max(MEAL_SOURCES.length),
-    purchase_frequency: z.enum(codes(PURCHASE_FREQUENCIES)),
-    recall_skipped: z.boolean(),
-    latest_meal_description: optionalText(LIMITS.mealDescription),
-    latest_meal_source: z.enum(codes(LATEST_MEAL_SOURCES)).nullish().transform((v) => v ?? null),
-    latest_meal_source_other: optionalText(LIMITS.other),
-    latest_meal_price: z.enum(codes(LATEST_MEAL_PRICES)).nullish().transform((v) => v ?? null),
-    meal_priorities: z.array(z.enum(codes(MEAL_PRIORITIES))).min(1).max(MAX_PRIORITIES),
+    week: z.array(z.enum(codes(LUNCH_SOURCES))).length(5),
 
-    biggest_frustration: z.enum(codes(FRUSTRATIONS)),
-    frustration_other_text: optionalText(LIMITS.frustrationOther),
-    recent_experience: z
-      .string()
-      .max(LIMITS.story * 2)
-      .nullish()
-      .transform((s) => (s == null ? null : cleanMultiline(s) || null))
-      .pipe(z.string().max(LIMITS.story).nullable()),
+    last_dish: optionalText(LIMITS.dish),
+    last_price: optionalEnum(PRICES),
+    last_channel: optionalEnum(CHANNELS),
+    decide_when: optionalEnum(DECIDE_WHEN),
+    time_available: optionalEnum(TIME_AVAILABLE),
+    felt: multi(FELT, MAX_FELT),
+    annoyance: optionalText(LIMITS.annoyance),
+    biggest_pain: optionalEnum(PAINS),
 
-    completion_duration_seconds: z.number().int().min(0).max(60 * 60 * 24),
+    buy_triggers: multi(TRIGGERS, MAX_TRIGGERS),
+
+    priorities: multi(PRIORITIES, MAX_PRIORITIES).min(1),
+    budget_max: z.number().int().min(BUDGET.min).max(BUDGET.max),
+
+    completion_seconds: z.number().int().min(0).max(60 * 60 * 24),
     source: optionalText(LIMITS.utm),
     utm_medium: optionalText(LIMITS.utm),
     utm_campaign: optionalText(LIMITS.utm),
@@ -79,47 +82,82 @@ export const submissionSchema = z
   })
   .superRefine((v, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+    const unique = (path: string, list: string[]) => new Set(list).size !== list.length && issue(path, 'Duplicates');
 
-    if (new Set(v.meal_sources).size !== v.meal_sources.length) issue('meal_sources', 'Duplicate meal sources');
-    if (new Set(v.meal_priorities).size !== v.meal_priorities.length) issue('meal_priorities', 'Duplicate priorities');
+    unique('felt', v.felt);
+    unique('buy_triggers', v.buy_triggers);
+    unique('priorities', v.priorities);
 
-    // "Other" details only belong with "Other".
-    if (v.occupation !== 'other' && v.occupation_other) issue('occupation_other', 'Only with Other');
-    if (v.living_situation !== 'other' && v.living_situation_other) issue('living_situation_other', 'Only with Other');
-    if (v.dietary_preference !== 'other' && v.dietary_preference_other) issue('dietary_preference_other', 'Only with Other');
+    if (v.area !== 'other' && v.area_other) issue('area_other', 'Only with Somewhere else');
 
-    // Q8: only respondents with zero purchases this week may skip the recall.
-    if (v.recall_skipped) {
-      if (v.purchase_frequency !== '0') issue('recall_skipped', 'Recall can only be skipped with zero purchases');
-      if (v.latest_meal_description || v.latest_meal_source || v.latest_meal_price) issue('recall_skipped', 'Skipped recall must be empty');
+    const short = v.week.every((s) => !isOutsideLunch(s));
+    if (short) {
+      // No lunch from outside home: only the "what would make you buy" question applies.
+      if (v.buy_triggers.length === 0) issue('buy_triggers', 'Pick at least one');
+      if (v.buy_triggers.includes('none') && v.buy_triggers.length > 1) issue('buy_triggers', '"Nothing" stands alone');
+      const extra = v.last_dish || v.last_price || v.last_channel || v.decide_when || v.time_available || v.felt.length || v.annoyance || v.biggest_pain;
+      if (extra) issue('week', 'Answers from the other path');
     } else {
-      if (!v.latest_meal_description || v.latest_meal_description.length < 2) issue('latest_meal_description', 'What did you eat?');
-      if (!v.latest_meal_source) issue('latest_meal_source', 'Where did you get it?');
-      if (!v.latest_meal_price) issue('latest_meal_price', 'How much did you pay?');
-    }
-    if (v.latest_meal_source !== 'other' && v.latest_meal_source_other) issue('latest_meal_source_other', 'Only with Other');
-
-    // Q10: "Something else" needs a few words; nothing else may carry that text.
-    if (v.biggest_frustration === 'something_else') {
-      if (!v.frustration_other_text || v.frustration_other_text.length < 3) issue('frustration_other_text', 'Tell us what it is');
-    } else if (v.frustration_other_text) {
-      issue('frustration_other_text', 'Only with Something else');
+      if (!v.last_dish || v.last_dish.length < 2) issue('last_dish', 'What was it?');
+      if (!v.last_price) issue('last_price', 'What did it cost?');
+      if (!v.last_channel) issue('last_channel', 'How did you get it?');
+      if (!v.decide_when) issue('decide_when', 'When do you decide?');
+      if (!v.time_available) issue('time_available', 'How long do you get?');
+      if (v.felt.length === 0) issue('felt', 'How did it feel?');
+      if (!v.biggest_pain) issue('biggest_pain', 'Pick one');
+      if (v.buy_triggers.length) issue('buy_triggers', 'Only on the short path');
     }
   });
 
 export type SubmissionInput = z.input<typeof submissionSchema>;
 export type Submission = z.output<typeof submissionSchema>;
 
-/** Responses faster than this are kept but flagged, so analysis can exclude speed-runners. */
-export const FAST_COMPLETION_SECONDS = 40;
-
-/** The exact row written to public.survey_responses. */
+/** The exact row written to public.lunch_responses. */
 export function toRow(s: Submission) {
   const { website: _honeypot, ...rest } = s;
+  const outside = s.week.filter(isOutsideLunch).length;
+  const short = outside === 0;
   return {
     ...rest,
     survey_version: SURVEY_VERSION,
-    flagged_fast: s.completion_duration_seconds < FAST_COMPLETION_SECONDS,
+    outside_lunches: outside,
+    short_path: short,
+    flagged_fast: s.completion_seconds < (short ? FAST_SECONDS.short : FAST_SECONDS.full),
   };
 }
-export type SurveyRow = ReturnType<typeof toRow>;
+export type LunchRow = ReturnType<typeof toRow>;
+
+// ── Optional interview opt-in (stored separately, never linked to answers)
+/** Accepts Indian mobile numbers with or without +91 / 0, spaces or dashes. Returns +91XXXXXXXXXX. */
+export function normaliseIndianMobile(input: string): string | null {
+  const digits = input.replace(/[\s\-().]/g, '');
+  const m = digits.match(/^(?:\+?91|0)?([6-9]\d{9})$/);
+  return m ? `+91${m[1]}` : null;
+}
+
+export const optinSchema = z.object({
+  whatsapp: z
+    .string()
+    .max(30)
+    .transform((s, ctx) => {
+      const n = normaliseIndianMobile(s);
+      if (!n) {
+        ctx.addIssue({ code: 'custom', message: 'Enter a 10-digit Indian mobile number' });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  website: z.string().max(500).optional(),
+});
+
+// ── "You vs Bengaluru" comparison returned after a successful submit
+export type Stats = {
+  scope: 'area_role' | 'role' | 'all' | 'none';
+  n: number;
+  avg_outside?: number | null;
+  top_price?: string | null;
+  pct_heavy?: number | null;
+  pct_overpaid?: number | null;
+  top_pain?: string | null;
+  pct_plan_ahead?: number | null;
+};

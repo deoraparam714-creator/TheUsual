@@ -1,59 +1,77 @@
-import type { QuestionId } from './questions';
-import type { SubmissionInput } from './schema';
+import { FULL_PATH, SHORT_PATH, isOutsideLunch, type QuestionId } from './questions';
 
-/** What the respondent has answered so far. Mirrors the submission, with everything optional. */
 export type Answers = {
-  age_group?: string;
-  occupation?: string;
-  occupation_other?: string;
-  neighbourhood?: string;
-  living_situation?: string;
-  living_situation_other?: string;
-  dietary_preference?: string;
-  dietary_preference_other?: string;
-  meal_sources: string[];
-  purchase_frequency?: string;
-  recall_skipped: boolean;
-  latest_meal_description?: string;
-  latest_meal_source?: string;
-  latest_meal_source_other?: string;
-  latest_meal_price?: string;
-  meal_priorities: string[];
-  biggest_frustration?: string;
-  frustration_other_text?: string;
-  recent_experience?: string;
+  role: string | null;
+  age_group: string | null;
+  living: string | null;
+  area: string | null;
+  area_other: string;
+  diet: string | null;
+  /** Monday to Friday, one lunch source code each. */
+  week: (string | null)[];
+  last_dish: string;
+  last_price: string | null;
+  last_channel: string | null;
+  decide_when: string | null;
+  time_available: string | null;
+  felt: string[];
+  annoyance: string;
+  biggest_pain: string | null;
+  buy_triggers: string[];
+  priorities: string[];
+  budget_max: number | null;
 };
 
-export const emptyAnswers = (): Answers => ({ meal_sources: [], recall_skipped: false, meal_priorities: [] });
+export const emptyAnswers = (): Answers => ({
+  role: null,
+  age_group: null,
+  living: null,
+  area: null,
+  area_other: '',
+  diet: null,
+  week: [null, null, null, null, null],
+  last_dish: '',
+  last_price: null,
+  last_channel: null,
+  decide_when: null,
+  time_available: null,
+  felt: [],
+  annoyance: '',
+  biggest_pain: null,
+  buy_triggers: [],
+  priorities: [],
+  budget_max: null,
+});
 
-const filled = (s?: string, min = 1) => (s ?? '').trim().length >= min;
+export const weekComplete = (a: Answers) => a.week.length === 5 && a.week.every(Boolean);
+export const outsideCount = (week: (string | null)[]) => week.filter(isOutsideLunch).length;
+/** No lunch from outside home last week → skip the questions about buying lunch. */
+export const isShortPath = (a: Answers) => weekComplete(a) && outsideCount(a.week) === 0;
+export const pathFor = (a: Answers) => (isShortPath(a) ? SHORT_PATH : FULL_PATH);
 
-/** Whether Continue is allowed on a question. Mirrors the server rules in schema.ts. */
+/** Whether Continue is allowed on a question. */
 export function isAnswered(q: QuestionId, a: Answers): boolean {
   switch (q) {
-    case 'q1':
-      return !!a.age_group;
-    case 'q2':
-      return !!a.occupation;
-    case 'q3':
-      return filled(a.neighbourhood, 2);
-    case 'q4':
-      return !!a.living_situation;
-    case 'q5':
-      return !!a.dietary_preference;
-    case 'q6':
-      return a.meal_sources.length > 0;
-    case 'q7':
-      return !!a.purchase_frequency;
-    case 'q8':
-      if (a.recall_skipped) return a.purchase_frequency === '0';
-      return filled(a.latest_meal_description, 2) && !!a.latest_meal_source && !!a.latest_meal_price;
-    case 'q9':
-      return a.meal_priorities.length > 0;
-    case 'q10':
-      return !!a.biggest_frustration && (a.biggest_frustration !== 'something_else' || filled(a.frustration_other_text, 3));
-    case 'q11':
-      return true; // optional, strongly encouraged
+    case 'you':
+      return !!(a.role && a.age_group && a.living);
+    case 'where':
+      return !!(a.area && a.diet);
+    case 'week':
+      return weekComplete(a);
+    case 'last':
+      return a.last_dish.trim().length >= 2 && !!a.last_price && !!a.last_channel;
+    case 'timing':
+      return !!(a.decide_when && a.time_available);
+    case 'felt':
+      return a.felt.length > 0;
+    case 'annoy':
+      return true; // optional
+    case 'pain':
+      return !!a.biggest_pain;
+    case 'trigger':
+      return a.buy_triggers.length > 0;
+    case 'wants':
+      return a.priorities.length > 0 && a.budget_max !== null;
   }
 }
 
@@ -65,36 +83,34 @@ type Meta = {
   honeypot: string;
 };
 
-/** Builds the API payload, dropping answers that no longer apply (e.g. "Other" text after switching away). */
-export function toSubmission(a: Answers, m: Meta): SubmissionInput {
-  const only = (cond: boolean, v?: string) => (cond && v?.trim() ? v : null);
-  const skipped = a.recall_skipped && a.purchase_frequency === '0';
+/** Builds the API payload, dropping answers that belong to the path not taken (e.g. after going Back and changing the week). */
+export function toSubmission(a: Answers, meta: Meta) {
+  const short = isShortPath(a);
   return {
-    id: m.id,
-    age_group: a.age_group as SubmissionInput['age_group'],
-    occupation: a.occupation as SubmissionInput['occupation'],
-    occupation_other: only(a.occupation === 'other', a.occupation_other),
-    neighbourhood: a.neighbourhood ?? '',
-    living_situation: a.living_situation as SubmissionInput['living_situation'],
-    living_situation_other: only(a.living_situation === 'other', a.living_situation_other),
-    dietary_preference: a.dietary_preference as SubmissionInput['dietary_preference'],
-    dietary_preference_other: only(a.dietary_preference === 'other', a.dietary_preference_other),
-    meal_sources: a.meal_sources as SubmissionInput['meal_sources'],
-    purchase_frequency: a.purchase_frequency as SubmissionInput['purchase_frequency'],
-    recall_skipped: skipped,
-    latest_meal_description: skipped ? null : (a.latest_meal_description ?? null),
-    latest_meal_source: skipped ? null : ((a.latest_meal_source ?? null) as SubmissionInput['latest_meal_source']),
-    latest_meal_source_other: only(!skipped && a.latest_meal_source === 'other', a.latest_meal_source_other),
-    latest_meal_price: skipped ? null : ((a.latest_meal_price ?? null) as SubmissionInput['latest_meal_price']),
-    meal_priorities: a.meal_priorities as SubmissionInput['meal_priorities'],
-    biggest_frustration: a.biggest_frustration as SubmissionInput['biggest_frustration'],
-    frustration_other_text: only(a.biggest_frustration === 'something_else', a.frustration_other_text),
-    recent_experience: a.recent_experience?.trim() ? a.recent_experience : null,
-    completion_duration_seconds: Math.max(0, Math.round(m.durationSeconds)),
-    source: m.utm.source ?? null,
-    utm_medium: m.utm.medium ?? null,
-    utm_campaign: m.utm.campaign ?? null,
-    device_type: m.deviceType,
-    website: m.honeypot,
+    id: meta.id,
+    role: a.role,
+    age_group: a.age_group,
+    living: a.living,
+    area: a.area,
+    area_other: a.area === 'other' ? a.area_other : null,
+    diet: a.diet,
+    week: a.week,
+    last_dish: short ? null : a.last_dish,
+    last_price: short ? null : a.last_price,
+    last_channel: short ? null : a.last_channel,
+    decide_when: short ? null : a.decide_when,
+    time_available: short ? null : a.time_available,
+    felt: short ? [] : a.felt,
+    annoyance: short ? null : a.annoyance,
+    biggest_pain: short ? null : a.biggest_pain,
+    buy_triggers: short ? a.buy_triggers : [],
+    priorities: a.priorities,
+    budget_max: a.budget_max,
+    completion_seconds: Math.max(0, Math.round(meta.durationSeconds)),
+    source: meta.utm.source ?? null,
+    utm_medium: meta.utm.medium ?? null,
+    utm_campaign: meta.utm.campaign ?? null,
+    device_type: meta.deviceType,
+    website: meta.honeypot,
   };
 }

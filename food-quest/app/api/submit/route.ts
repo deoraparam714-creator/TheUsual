@@ -1,46 +1,19 @@
 import type { NextRequest } from 'next/server';
-import { rateLimited } from '@/lib/server/rate-limit';
+import { json, readGuardedJson } from '@/lib/server/guard';
 import { getSupabase } from '@/lib/server/supabase';
-import { submissionSchema, toRow } from '@/lib/schema';
-
-const MAX_BODY_BYTES = 16 * 1024;
-
-const json = (status: number, body: Record<string, unknown>) =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+import { submissionSchema, toRow, type Stats } from '@/lib/schema';
 
 export async function POST(req: NextRequest) {
-  // Same-origin only: browsers always send Origin on POST.
-  const origin = req.headers.get('origin');
-  if (origin && origin !== req.nextUrl.origin) {
-    const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
-    if (!host || new URL(origin).host !== host) return json(403, { ok: false, error: 'forbidden' });
-  }
-  if (!req.headers.get('content-type')?.includes('application/json')) return json(415, { ok: false, error: 'unsupported' });
+  const read = await readGuardedJson(req, 'submit');
+  if ('response' in read) return read.response;
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-  if (rateLimited(ip)) return json(429, { ok: false, error: 'rate_limited' });
-
-  const raw = await req.text();
-  if (raw.length > MAX_BODY_BYTES) return json(413, { ok: false, error: 'too_large' });
-
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return json(400, { ok: false, error: 'invalid_json' });
-  }
-
-  const parsed = submissionSchema.safeParse(body);
+  const parsed = submissionSchema.safeParse(read.body);
   if (!parsed.success) {
-    return json(422, {
-      ok: false,
-      error: 'invalid',
-      fields: parsed.error.issues.map((i) => i.path.join('.')).filter(Boolean),
-    });
+    return json(422, { ok: false, error: 'invalid', fields: parsed.error.issues.map((i) => i.path.join('.')).filter(Boolean) });
   }
 
   // Honeypot filled: almost certainly a bot. Answer like a success so it moves on, but store nothing.
-  if (parsed.data.website) return json(200, { ok: true, id: parsed.data.id });
+  if (parsed.data.website) return json(200, { ok: true, id: parsed.data.id, stats: null });
 
   const supabase = getSupabase();
   if (!supabase) {
@@ -49,11 +22,17 @@ export async function POST(req: NextRequest) {
   }
 
   // Idempotent: a retry with the same id is ignored by the database, never duplicated.
-  const { error } = await supabase.from('survey_responses').upsert(toRow(parsed.data), { onConflict: 'id', ignoreDuplicates: true });
+  const { error } = await supabase.from('lunch_responses').upsert(toRow(parsed.data), { onConflict: 'id', ignoreDuplicates: true });
   if (error) {
     console.error('[submit] insert failed:', error.code, error.message);
     return json(502, { ok: false, error: 'save_failed' });
   }
 
-  return json(200, { ok: true, id: parsed.data.id });
+  // The comparison is a bonus: if it fails, the answers are still saved and the person still sees success.
+  let stats: Stats | null = null;
+  const res = await supabase.rpc('lunch_stats', { p_role: parsed.data.role, p_area: parsed.data.area });
+  if (res.error) console.error('[submit] stats failed:', res.error.code, res.error.message);
+  else stats = res.data as Stats;
+
+  return json(200, { ok: true, id: parsed.data.id, stats });
 }

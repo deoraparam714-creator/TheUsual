@@ -1,7 +1,8 @@
 'use client';
 
 import { emptyAnswers, type Answers } from '../answers';
-import { FRUSTRATIONS, FRUSTRATIONS_PINNED, MEAL_PRIORITIES, MEAL_SOURCES, MEAL_SOURCES_PINNED, SURVEY_VERSION } from '../questions';
+import type { Stats } from '../schema';
+import { FELT, PAINS, PAINS_PINNED, PRIORITIES, SURVEY_VERSION, TRIGGERS, TRIGGERS_PINNED, type QuestionId } from '../questions';
 
 export type Utm = { source?: string; medium?: string; campaign?: string };
 
@@ -9,19 +10,22 @@ export type Draft = {
   v: string;
   id: string;
   startedAt: number | null;
-  screen: number;
+  /** Current screen: the intro or a question. */
+  at: 'intro' | QuestionId;
   answers: Answers;
   utm: Utm;
   /** Option order per shuffled question, fixed for the whole session so Back and refresh never reorder. */
-  order: { q6: string[]; q9: string[]; q10: string[] };
+  order: Order;
   honeypot: string;
 };
 
-export type Completed = { id: string; answers: Answers; at: number };
+export type Order = { felt: string[]; pain: string[]; trigger: string[]; wants: string[] };
 
-const DRAFT_KEY = 'fq:draft';
-const DONE_KEY = 'fq:done';
-const SOUND_KEY = 'fq:sound';
+export type Completed = { id: string; answers: Answers; stats: Stats | null; at: number };
+
+const DRAFT_KEY = 'lh:draft';
+const DONE_KEY = 'lh:done';
+const OPTIN_KEY = 'lh:optin';
 
 function read<T>(storage: () => Storage, key: string): T | null {
   try {
@@ -48,10 +52,13 @@ export const loadDraft = () => {
   return d && d.v === SURVEY_VERSION ? d : null;
 };
 export const saveDraft = (d: Draft | null) => write(session, DRAFT_KEY, d);
-export const loadCompleted = () => read<Completed>(local, DONE_KEY);
+export const loadCompleted = () => {
+  const c = read<Completed>(local, DONE_KEY);
+  return c && c.answers && Array.isArray(c.answers.week) ? c : null;
+};
 export const saveCompleted = (c: Completed | null) => write(local, DONE_KEY, c);
-export const loadSound = () => read<boolean>(local, SOUND_KEY) === true;
-export const saveSound = (on: boolean) => write(local, SOUND_KEY, on);
+export const loadOptedIn = () => read<boolean>(local, OPTIN_KEY) === true;
+export const saveOptedIn = (on: boolean) => write(local, OPTIN_KEY, on);
 
 export function uuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -73,7 +80,7 @@ function shuffle<T>(list: T[]): T[] {
 }
 
 /** Randomise option order to reduce position bias, keeping "none/other/skip" style options last. */
-const shuffledCodes = (list: { code: string }[], pinned: string[]) => [
+const shuffledCodes = (list: readonly { code: string }[], pinned: string[]) => [
   ...shuffle(list.map((o) => o.code).filter((c) => !pinned.includes(c))),
   ...pinned,
 ];
@@ -104,13 +111,14 @@ export function newDraft(utm: Utm): Draft {
     v: SURVEY_VERSION,
     id: uuid(),
     startedAt: null,
-    screen: 0,
+    at: 'intro',
     answers: emptyAnswers(),
     utm,
     order: {
-      q6: shuffledCodes(MEAL_SOURCES, MEAL_SOURCES_PINNED),
-      q9: shuffledCodes(MEAL_PRIORITIES, []),
-      q10: shuffledCodes(FRUSTRATIONS, FRUSTRATIONS_PINNED),
+      felt: shuffledCodes(FELT, []),
+      pain: shuffledCodes(PAINS, PAINS_PINNED),
+      trigger: shuffledCodes(TRIGGERS, TRIGGERS_PINNED),
+      wants: shuffledCodes(PRIORITIES, []),
     },
     honeypot: '',
   };
