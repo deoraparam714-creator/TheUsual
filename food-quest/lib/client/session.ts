@@ -1,30 +1,25 @@
 'use client';
 
-import { emptyAnswers, type Answers } from '../answers';
-import type { Stats } from '../schema';
-import { FELT, PAINS, PAINS_PINNED, PRIORITIES, SURVEY_VERSION, TRIGGERS, TRIGGERS_PINNED } from '../questions';
-import type { Step } from '../story';
+import { CHAT_VERSION, type ChatMessage, type Lang } from '../chat';
 
 export type Utm = { source?: string; medium?: string; campaign?: string };
 
+/** A chat in progress. Lives in this browser tab only, so a refresh resumes it. Nothing is sent to storage until Finish. */
 export type Draft = {
   v: string;
   id: string;
+  lang: Lang | null;
   startedAt: number | null;
-  /** Current screen: the intro, a chapter scene or a question. */
-  at: 'intro' | Step;
-  answers: Answers;
+  messages: ChatMessage[];
+  /** True once Tara has sent her closing message. */
+  ended: boolean;
   utm: Utm;
-  /** Option order per shuffled question, fixed for the whole session so Back and refresh never reorder. */
-  order: Order;
   honeypot: string;
 };
 
-export type Order = { felt: string[]; pain: string[]; trigger: string[]; wants: string[] };
+export type Completed = { id: string; lang: Lang; at: number };
 
-export type Completed = { id: string; answers: Answers; stats: Stats | null; at: number };
-
-const DRAFT_KEY = 'lh:draft';
+const DRAFT_KEY = 'lh:chat';
 const DONE_KEY = 'lh:done';
 const OPTIN_KEY = 'lh:optin';
 const SOUND_KEY = 'lh:sound';
@@ -42,7 +37,7 @@ function write(storage: () => Storage, key: string, value: unknown) {
     if (value === null) storage().removeItem(key);
     else storage().setItem(key, JSON.stringify(value));
   } catch {
-    /* private mode or storage full: the quest still works, it just won't survive a refresh */
+    /* private mode or storage full: the chat still works, it just won't survive a refresh */
   }
 }
 
@@ -51,12 +46,12 @@ const local = () => window.localStorage;
 
 export const loadDraft = () => {
   const d = read<Draft>(session, DRAFT_KEY);
-  return d && d.v === SURVEY_VERSION ? d : null;
+  return d && d.v === CHAT_VERSION && Array.isArray(d.messages) ? d : null;
 };
 export const saveDraft = (d: Draft | null) => write(session, DRAFT_KEY, d);
 export const loadCompleted = () => {
   const c = read<Completed>(local, DONE_KEY);
-  return c && c.answers && Array.isArray(c.answers.week) ? c : null;
+  return c && typeof c.id === 'string' && c.lang ? c : null;
 };
 export const saveCompleted = (c: Completed | null) => write(local, DONE_KEY, c);
 export const loadOptedIn = () => read<boolean>(local, OPTIN_KEY) === true;
@@ -73,21 +68,6 @@ export function uuid(): string {
   const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
-
-function shuffle<T>(list: T[]): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/** Randomise option order to reduce position bias, keeping "none/other/skip" style options last. */
-const shuffledCodes = (list: readonly { code: string }[], pinned: string[]) => [
-  ...shuffle(list.map((o) => o.code).filter((c) => !pinned.includes(c))),
-  ...pinned,
-];
 
 const clip = (v: string | null) => (v ? v.slice(0, 100) : undefined);
 
@@ -111,19 +91,5 @@ export function deviceType(): 'mobile' | 'tablet' | 'desktop' {
 }
 
 export function newDraft(utm: Utm): Draft {
-  return {
-    v: SURVEY_VERSION,
-    id: uuid(),
-    startedAt: null,
-    at: 'intro',
-    answers: emptyAnswers(),
-    utm,
-    order: {
-      felt: shuffledCodes(FELT, []),
-      pain: shuffledCodes(PAINS, PAINS_PINNED),
-      trigger: shuffledCodes(TRIGGERS, TRIGGERS_PINNED),
-      wants: shuffledCodes(PRIORITIES, []),
-    },
-    honeypot: '',
-  };
+  return { v: CHAT_VERSION, id: uuid(), lang: null, startedAt: null, messages: [], ended: false, utm, honeypot: '' };
 }

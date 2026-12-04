@@ -1,7 +1,7 @@
 'use client';
 
 // Tiny synthesised sounds: no audio files to load. Off by default; the respondent turns them on.
-type Cue = 'tap' | 'select' | 'level' | 'done' | 'error' | 'stamp';
+type Cue = 'tap' | 'select' | 'level' | 'done' | 'error' | 'stamp' | 'send' | 'receive';
 
 let ctx: AudioContext | null = null;
 
@@ -18,7 +18,7 @@ function tone(ac: AudioContext, freq: number, at: number, dur: number, gain = 0.
   osc.stop(at + dur + 0.02);
 }
 
-const HAPTIC: Partial<Record<Cue, number | number[]>> = { select: 8, stamp: 14, done: [12, 60, 18], error: [30, 40, 30] };
+const HAPTIC: Partial<Record<Cue, number | number[]>> = { select: 8, stamp: 14, send: 8, receive: 6, done: [12, 60, 18], error: [30, 40, 30] };
 
 export function play(cue: Cue, enabled: boolean) {
   if (typeof window === 'undefined') return;
@@ -51,6 +51,13 @@ export function play(cue: Cue, enabled: boolean) {
       case 'stamp':
         tone(ctx, 180, t, 0.08, 0.08, 'square');
         tone(ctx, 900, t + 0.02, 0.06, 0.03, 'triangle');
+        break;
+      case 'send':
+        tone(ctx, 740, t, 0.08, 0.035, 'sine');
+        break;
+      case 'receive':
+        tone(ctx, 587.33, t, 0.12, 0.035, 'sine');
+        tone(ctx, 880, t + 0.07, 0.16, 0.03, 'sine');
         break;
       case 'error':
         tone(ctx, 220, t, 0.18, 0.05, 'sawtooth');

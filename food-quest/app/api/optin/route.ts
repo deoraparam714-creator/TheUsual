@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { optinSchema } from '@/lib/schema';
+import { optinSchema } from '@/lib/optin';
 import { json, readGuardedJson } from '@/lib/server/guard';
 import { getSupabase } from '@/lib/server/supabase';
 

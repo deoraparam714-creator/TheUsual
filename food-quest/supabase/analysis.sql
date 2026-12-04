@@ -1,124 +1,120 @@
--- Lunch, honestly: starter analysis queries.
+-- Lunch, honestly: starter analysis queries for the chat study.
 -- Paste any block into Supabase → SQL Editor → Run. These only READ data.
--- Most queries skip rushed answers (flagged_fast = finished in under 25 s, or 15 s on the short path).
+-- "Usable" chats below = at least 4 replies from the participant and an AI summary.
+-- Remember the summary columns are the AI's reading of each chat: spot-check them against transcripts (query 11).
 
--- 0. Health check: how many, how usable, how long
+-- 0. Health check: how many chats, how complete, how long
 select
-  count(*)                                              as responses,
-  count(*) filter (where not flagged_fast)              as usable,
-  count(*) filter (where short_path)                    as no_outside_lunch_last_week,
-  count(*) filter (where annoyance is not null)         as wrote_an_annoyance,
-  percentile_cont(0.5) within group (order by completion_seconds) as median_seconds
-from lunch_responses;
+  count(*)                                                     as chats,
+  count(*) filter (where completed)                            as reached_the_end,
+  count(*) filter (where user_turns >= 4 and insights is not null) as usable,
+  count(*) filter (where insights is null)                     as missing_summary,
+  round(avg(user_turns), 1)                                    as avg_replies,
+  percentile_cont(0.5) within group (order by duration_seconds) as median_seconds
+from lunch_chats;
 
--- 1. Who answered: role × age × living
-select role_group, age_group, living, count(*) as n
-from lunch_responses where not flagged_fast
-group by 1, 2, 3 order by n desc;
+-- 1. Language and device split
+select lang, device_type, count(*) as chats
+from lunch_chats group by 1, 2 order by chats desc;
 
--- 2. Market size signal: how many weekday lunches come from outside home, by segment
-select role_group, living,
-       count(*)                                          as people,
-       round(avg(outside_lunches), 1)                    as avg_outside_of_5,
-       round(100.0 * count(*) filter (where outside_lunches >= 3) / count(*)) as pct_3plus_a_week
-from lunch_responses where not flagged_fast
-group by 1, 2 having count(*) >= 5 order by avg_outside_of_5 desc;
-
--- 3. Where lunches actually come from (all 5 days pooled): who you're replacing
-select day_source, count(*) as lunches, round(100.0 * count(*) / sum(count(*)) over (), 1) as pct
-from lunch_responses, unnest(week) as day_source
-where not flagged_fast
-group by 1 order by lunches desc;
-
--- 4. Demand by area (where to launch first)
-select area, role_group, count(*) as people, round(avg(outside_lunches), 1) as avg_outside_of_5
-from lunch_responses where not flagged_fast
-group by 1, 2 order by people desc;
-
--- 5. Real price paid last time vs. comfortable budget, by segment
-select role_group, last_price, count(*) as n
-from lunch_responses where not flagged_fast and not short_path
-group by 1, 2 order by 1, 2;
-
-select role_group,
-       percentile_cont(0.25) within group (order by budget_max) as budget_p25,
-       percentile_cont(0.5)  within group (order by budget_max) as budget_median,
-       percentile_cont(0.75) within group (order by budget_max) as budget_p75
-from lunch_responses where not flagged_fast
-group by 1;
-
--- 6. Channel: how people got their last outside lunch
-select role_group, last_channel, count(*) as n
-from lunch_responses where not flagged_fast and not short_path
-group by 1, 2 order by 1, n desc;
-
--- 7. Pre-order potential: when people decide, and how long they get
-select decide_when, time_available, count(*) as n
-from lunch_responses where not flagged_fast and not short_path
+-- 2. Who chatted: role × age group
+select role, age_group, count(*) as n
+from lunch_chats where user_turns >= 4 and insights is not null
 group by 1, 2 order by n desc;
 
--- 8. How lunch left people feeling (pain in their own experience; up to 2 each)
-select feeling, count(*) as n,
-       round(100.0 * count(*) / (select count(*) from lunch_responses where not flagged_fast and not short_path), 1) as pct_of_people
-from lunch_responses, unnest(felt) as feeling
-where not flagged_fast and not short_path
+-- 3. Where they are at lunchtime (as people said it; tidy up spellings in a sheet if needed)
+select lower(trim(area)) as area, count(*) as n
+from lunch_chats where area is not null
 group by 1 order by n desc;
 
--- 9. Biggest annoyance, overall and by segment
-select biggest_pain, count(*) as n, round(100.0 * count(*) / sum(count(*)) over (), 1) as pct
-from lunch_responses where not flagged_fast and not short_path
-group by 1 order by n desc;
+-- 4. Where weekday lunches usually come from
+select src as usual_source, count(*) as people
+from lunch_chats, jsonb_array_elements_text(insights -> 'usual_sources') as src
+where user_turns >= 4
+group by 1 order by people desc;
 
-select role_group, living, biggest_pain, count(*) as n
-from lunch_responses where not flagged_fast and not short_path
-group by 1, 2, 3 having count(*) >= 3 order by 1, 2, n desc;
-
--- 10. The homely-food gap, without ever asking about it:
---     people who felt heavy/sleepy, or whose biggest annoyance is oily food or "nothing feels like a proper meal"
-select role_group,
-       count(*) as people,
-       round(100.0 * count(*) filter (where 'heavy' = any(felt) or biggest_pain in ('oily_heavy', 'not_proper', 'unhealthy')) / count(*)) as pct_homely_gap
-from lunch_responses where not flagged_fast and not short_path
-group by 1;
-
--- 11. Read the open answers (unprompted pain), newest first. Filter by segment or pain as needed.
-select created_at, role_group, living, area, last_price, biggest_pain, annoyance
-from lunch_responses
-where annoyance is not null and not flagged_fast
-order by created_at desc;
-
--- 12. Rough keyword count in open answers (did people raise these unprompted?)
-select kw, count(*) as mentions
-from lunch_responses,
-     unnest(array['oily', 'expensive', 'costly', 'home', 'ghar', 'healthy', 'protein', 'late', 'slow', 'same', 'boring', 'cold', 'stale']) as kw
-where annoyance ilike '%' || kw || '%'
+-- 5. Pain points: every pain mentioned, and the single biggest one
+select theme, count(*) as mentions
+from lunch_chats, unnest(pains) as theme
+where user_turns >= 4
 group by 1 order by mentions desc;
 
--- 13. What matters most (up to 3 each)
-select priority, count(*) as n,
-       round(100.0 * count(*) / (select count(*) from lunch_responses where not flagged_fast), 1) as pct_of_people
-from lunch_responses, unnest(priorities) as priority
-where not flagged_fast
-group by 1 order by n desc;
+select biggest_pain, count(*) as people, round(100.0 * count(*) / sum(count(*)) over (), 1) as pct
+from lunch_chats where user_turns >= 4 and biggest_pain is not null
+group by 1 order by people desc;
 
--- 14. Short path: what would make home-food people buy lunch
-select trig, count(*) as n
-from lunch_responses, unnest(buy_triggers) as trig
-where short_path and not flagged_fast
-group by 1 order by n desc;
+-- 6. Pain by segment (only segments with 5+ people)
+select role, biggest_pain, count(*) as n
+from lunch_chats where user_turns >= 4 and biggest_pain is not null
+group by 1, 2 having count(*) >= 5 order by role, n desc;
 
--- 15. Top dishes people actually ate (rough grouping)
-select lower(trim(last_dish)) as dish, count(*) as n
-from lunch_responses where last_dish is not null
-group by 1 order by n desc limit 50;
+-- 7. What they want from a weekday lunch (all mentions, and their number one)
+select want, count(*) as mentions
+from lunch_chats, unnest(wants) as want
+where user_turns >= 4
+group by 1 order by mentions desc;
 
--- 16. Which links bring people
-select coalesce(source, '(direct)') as source, utm_campaign, device_type, count(*) as n
-from lunch_responses
-group by 1, 2, 3 order by n desc;
+select wants[1] as top_want, count(*) as people
+from lunch_chats where user_turns >= 4 and cardinality(wants) > 0
+group by 1 order by people desc;
 
--- 17. Interview list (separate table, not linked to answers)
-select created_on, whatsapp from chat_optins order by created_on desc;
+-- 8. Money: what they spend now vs the most they'd happily pay
+select role,
+       count(*) filter (where typical_spend_inr is not null)                         as said_spend,
+       percentile_cont(0.5) within group (order by typical_spend_inr)                as median_spend,
+       count(*) filter (where budget_max_inr is not null)                            as said_budget,
+       percentile_cont(0.5) within group (order by budget_max_inr)                   as median_budget,
+       percentile_cont(0.25) within group (order by budget_max_inr)                  as budget_p25,
+       percentile_cont(0.75) within group (order by budget_max_inr)                  as budget_p75
+from lunch_chats where user_turns >= 4
+group by 1 order by 1;
 
--- Deleting your own test rows (run only if you tested on the live database):
--- delete from lunch_responses where source in ('test', 'integration-test');
+-- Budget buckets
+select case
+         when budget_max_inr < 100 then 'under ₹100'
+         when budget_max_inr < 150 then '₹100–149'
+         when budget_max_inr < 200 then '₹150–199'
+         when budget_max_inr < 250 then '₹200–249'
+         when budget_max_inr < 300 then '₹250–299'
+         else '₹300+'
+       end as budget, count(*) as people
+from lunch_chats where budget_max_inr is not null
+group by 1 order by min(budget_max_inr);
+
+-- 9. The home-food gap: do people say they miss simple home-style food, or that outside food feels heavy?
+select role, homely_gap, count(*) as n,
+       round(100.0 * count(*) / sum(count(*)) over (partition by role), 1) as pct_of_role
+from lunch_chats where user_turns >= 4 and homely_gap is not null
+group by 1, 2 order by 1, n desc;
+
+-- ... with the evidence, so you can judge it yourself
+select role, area, insights ->> 'homely_gap_evidence' as evidence
+from lunch_chats where homely_gap = 'yes'
+order by created_on desc limit 50;
+
+-- 10. Quotes: the participants' own words (good for a deck)
+select role, lang, biggest_pain, q as quote
+from lunch_chats, jsonb_array_elements_text(insights -> 'quotes') as q
+where user_turns >= 4
+order by created_on desc limit 100;
+
+-- 11. One line per chat, to skim (and to spot-check the AI summary against the transcript)
+select created_on, lang, role, area, user_turns, summary, insights ->> 'ideal_lunch' as ideal_lunch
+from lunch_chats order by created_on desc limit 100;
+
+-- Read one full chat: replace the id
+-- select m ->> 'role' as who, m ->> 'content' as said
+-- from lunch_chats, jsonb_array_elements(transcript) as m
+-- where id = '00000000-0000-0000-0000-000000000000';
+
+-- 12. Chats whose summary didn't arrive (re-run them later, or read them by hand)
+select id, created_on, lang, user_turns from lunch_chats
+where insights is null order by created_on desc;
+
+-- 13. Which links brought people in
+select coalesce(utm_source, '(none)') as source, utm_campaign, count(*) as chats,
+       round(avg(user_turns), 1) as avg_replies
+from lunch_chats group by 1, 2 order by chats desc;
+
+-- 14. Call invites (kept separate from chats on purpose)
+select created_on, count(*) as signups from chat_optins group by 1 order by 1 desc;

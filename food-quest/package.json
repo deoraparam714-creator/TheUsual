@@ -15,6 +15,7 @@
     "test:integration": "node --experimental-strip-types scripts/integration-test.mts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/supabase-js": "^2.120.0",
     "motion": "^14.14.0",
     "next": "16.4.6",

@@ -2,8 +2,9 @@
 //
 //   BASE_URL=http://localhost:3000 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run test:integration
 //
-// It inserts clearly-marked test rows (source = 'integration-test', and one test WhatsApp number) and deletes them at the end.
-// Run it locally or against a project before launch, not against production data you care about.
+// The app server at BASE_URL needs ANTHROPIC_API_KEY set for the chat and summary checks (each run makes
+// two or three small Claude calls). It inserts clearly-marked test rows (utm_source = 'integration-test',
+// and one test WhatsApp number) and deletes them at the end. Don't point it at production data you care about.
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
@@ -23,158 +24,115 @@ const check = (name: string, ok: boolean, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   if (!ok) failures++;
 };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const fullBody = (id: string) => ({
-  id,
-  role: 'office',
-  age_group: '22_25',
-  living: 'pg',
-  area: 'hsr',
-  area_other: null,
-  diet: 'egg',
-  week: ['app', 'home', 'canteen', 'app', 'skipped'],
-  last_dish: 'Rajma chawal',
-  last_price: '150_200',
-  last_channel: 'app',
-  decide_when: 'when_hungry',
-  time_available: '20_40',
-  felt: ['heavy', 'overpaid'],
-  annoyance: 'Ordered at 1, came at 2:10, cold.',
-  biggest_pain: 'slow',
-  buy_triggers: [],
-  priorities: ['taste', 'speed', 'price'],
-  budget_max: 180,
-  completion_seconds: 92,
-  source: TAG,
-  utm_medium: null,
-  utm_campaign: null,
-  device_type: 'mobile',
-  website: '',
-});
-
-const shortBody = (id: string) => ({
-  ...fullBody(id),
-  role: 'wfh',
-  living: 'family',
-  week: ['home', 'home', 'skipped', 'home', 'home'],
-  last_dish: null,
-  last_price: null,
-  last_channel: null,
-  decide_when: null,
-  time_available: null,
-  felt: [],
-  annoyance: null,
-  biggest_pain: null,
-  buy_triggers: ['busy', 'fast'],
-  completion_seconds: 41,
-});
-
-let ipCounter = 0;
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
-  fetch(`${BASE}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: BASE, 'X-Forwarded-For': `10.0.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`, ...headers },
-    body: JSON.stringify(body),
-  });
-const submit = (body: unknown, headers?: Record<string, string>) => post('/api/submit', body, headers);
+  fetch(`${BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE, ...headers }, body: JSON.stringify(body) });
 
-const rowsFor = async (id: string) => {
-  const { data, error } = await db.from('lunch_responses').select('*').eq('id', id);
-  if (error) throw new Error(error.message);
-  return data;
-};
+const OPENERS = ['Hi! I’m Tara 👋', 'There are no right or wrong answers.', 'So, to start: what does a normal weekday look like for you?'].map((content) => ({ role: 'assistant', content }));
+const transcript = [
+  ...OPENERS,
+  { role: 'user', content: 'Office job in Koramangala, I stay in a PG' },
+  { role: 'assistant', content: 'Got it. What did you have for lunch yesterday?' },
+  { role: 'user', content: 'Ordered a paneer rice bowl on Swiggy for 240, felt super heavy after. Mail me at test.user@example.com or 98450 12345' },
+  { role: 'assistant', content: 'That sounds heavy. What bothers you most?' },
+  { role: 'user', content: 'Sab kuch oily hai aur mehenga. Ghar ka khana miss karta hoon.' },
+];
+const finishBody = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  lang: 'hinglish',
+  messages: transcript,
+  completed: true,
+  durationSeconds: 184,
+  utm: { source: TAG, campaign: 'ci' },
+  deviceType: 'mobile',
+  ...extra,
+});
+const rowsFor = async (id: string) => (await db.from('lunch_chats').select('*').eq('id', id)).data ?? [];
+
+async function readChat(res: Response) {
+  const text = await res.text();
+  const events = text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  return { reply: events.filter((e) => 't' in e).map((e) => e.t).join(''), done: events.find((e) => 'done' in e), error: events.find((e) => 'error' in e) };
+}
 
 async function main() {
-  // 1. A full-path submission is stored, with server-set fields.
+  // ── Chat: streaming reply
+  const chat = await post('/api/chat', { id: randomUUID(), lang: 'en', messages: [...OPENERS, { role: 'user', content: 'I’m a college student near Jayanagar.' }] });
+  check('chat responds with a stream', chat.status === 200 && (chat.headers.get('content-type') ?? '').includes('ndjson'), `${chat.status}`);
+  if (chat.status === 200) {
+    const { reply, done, error } = await readChat(chat);
+    check('chat reply has text and a done event', reply.trim().length > 0 && !!done && !error, reply.slice(0, 80));
+    check('chat reply never shows the end marker', !reply.includes('[['));
+  }
+  const hi = await post('/api/chat', { id: randomUUID(), lang: 'hi', messages: [...OPENERS, { role: 'user', content: 'मैं office जाता हूँ, Whitefield में।' }] });
+  if (hi.status === 200) {
+    const { reply } = await readChat(hi);
+    check('Hindi chat replies in Devanagari', /[ऀ-ॿ]/.test(reply), reply.slice(0, 60));
+  } else check('Hindi chat responds', false, `${hi.status}`);
+  check('chat rejects a turn that does not end with the participant', (await post('/api/chat', { id: randomUUID(), lang: 'en', messages: OPENERS })).status === 422);
+  check('chat rejects over-long messages', (await post('/api/chat', { id: randomUUID(), lang: 'en', messages: [{ role: 'user', content: 'x'.repeat(700) }] })).status === 422);
+
+  // ── Finish: stored once, scrubbed
   const id = randomUUID();
-  const r1 = await submit(fullBody(id));
-  const b1 = await r1.json();
-  const row = (await rowsFor(id))[0] ?? {};
-  check('full-path submission returns 200 ok', r1.status === 200 && b1.ok === true, `status ${r1.status}`);
-  check('row is in the database', row.id === id);
-  check('week stored as 5-item array', Array.isArray(row.week) && row.week.length === 5);
-  check('server computed outside_lunches, short_path, role_group', row.outside_lunches === 3 && row.short_path === false && row.role_group === 'office');
-  check('survey_version and flagged_fast set by server', typeof row.survey_version === 'string' && row.flagged_fast === false);
+  const r1 = await post('/api/finish', finishBody(id));
+  check('finish returns 200', r1.status === 200, `${r1.status}`);
+  const r2 = await post('/api/finish', finishBody(id));
+  check('retry with the same id returns 200', r2.status === 200);
+  const rows = await rowsFor(id);
+  check('exactly one row stored', rows.length === 1, `${rows.length}`);
+  const row = rows[0] ?? {};
+  check('row fields stored', row.lang === 'hinglish' && row.completed === true && row.user_turns === 3 && row.duration_seconds === 184 && row.utm_source === TAG && row.utm_campaign === 'ci' && row.device_type === 'mobile', JSON.stringify({ lang: row.lang, turns: row.user_turns }));
+  const stored = JSON.stringify(row.transcript ?? []);
+  check('email removed before storing', !stored.includes('example.com') && stored.includes('[email removed]'));
+  check('phone number removed before storing', !stored.includes('98450') && stored.includes('[number removed]'));
+  check('Hinglish text kept as written', stored.includes('Ghar ka khana miss karta hoon'));
+  check('only the date is stored, no time', typeof row.created_on === 'string' && row.created_on.length === 10 && !('created_at' in row));
   check('honeypot field is not a column', !('website' in row));
-  check('submit returns a stats object', !!b1.stats && typeof b1.stats.scope === 'string', JSON.stringify(b1.stats));
 
-  // 2. Retrying the same response never duplicates it.
-  const r2 = await submit(fullBody(id));
-  check('retry with same id returns 200', r2.status === 200);
-  check('retry did not create a duplicate', (await rowsFor(id)).length === 1);
+  // ── AI summary arrives shortly after
+  let summarised: Record<string, unknown> | undefined;
+  for (let i = 0; i < 30 && !summarised; i++) {
+    await sleep(1000);
+    const [r] = await rowsFor(id);
+    if (r?.insights) summarised = r;
+  }
+  check('AI summary added to the row', !!summarised);
+  if (summarised) {
+    const ins = summarised.insights as { quotes?: unknown[] };
+    check('summary columns filled', typeof summarised.summary === 'string' && Array.isArray(summarised.pains) && typeof summarised.role === 'string', `${summarised.role}`);
+    check('budget stored as whole rupees', summarised.budget_max_inr === null || Number.isInteger(summarised.budget_max_inr));
+    check('at most 3 quotes', Array.isArray(ins.quotes) && ins.quotes.length <= 3);
+  }
 
-  // 3. Short path.
-  const sid = randomUUID();
-  const rs = await submit(shortBody(sid));
-  const srow = (await rowsFor(sid))[0] ?? {};
-  check('short-path submission stored', rs.status === 200 && srow.short_path === true && srow.outside_lunches === 0 && srow.last_price === null && srow.buy_triggers?.length === 2);
-  const forged = await submit({ ...shortBody(randomUUID()), week: ['app', 'home', 'home', 'home', 'home'] });
-  check('short-path answers with an outside lunch rejected', forged.status === 422);
-  const mixed = await submit({ ...shortBody(randomUUID()), biggest_pain: 'slow' });
-  check('full-path answers on the short path rejected', mixed.status === 422);
-
-  // 4. Validation.
-  check('unknown option rejected', (await submit({ ...fullBody(randomUUID()), role: 'astronaut' })).status === 422);
-  check('four priorities rejected', (await submit({ ...fullBody(randomUUID()), priorities: ['taste', 'speed', 'price', 'light'] })).status === 422);
-  check('budget out of range rejected', (await submit({ ...fullBody(randomUUID()), budget_max: 5000 })).status === 422);
-  const missing = await submit({ ...fullBody(randomUUID()), last_price: null });
-  const mb = await missing.json();
-  check('missing required answer rejected and named', missing.status === 422 && mb.fields?.includes('last_price'), JSON.stringify(mb.fields));
-  const fastId = randomUUID();
-  await submit({ ...fullBody(fastId), completion_seconds: 9 });
-  check('very fast response stored but flagged', (await rowsFor(fastId))[0]?.flagged_fast === true);
-
-  // 5. "You vs Bengaluru" comparison: appears once a group has 30+ answers.
-  const seed = Array.from({ length: 31 }, (_, i) => ({
-    ...fullBody(randomUUID()),
-    website: undefined,
-    survey_version: 'test',
-    outside_lunches: 3,
-    short_path: false,
-    flagged_fast: false,
-    last_price: i % 3 === 0 ? '100_150' : '200_250',
-    felt: i % 2 === 0 ? ['heavy'] : ['satisfied'],
-    biggest_pain: i % 4 === 0 ? 'slow' : 'too_expensive',
-  }));
-  for (const s of seed) delete (s as { website?: string }).website;
-  const { error: seedErr } = await db.from('lunch_responses').insert(seed);
-  check('seeded 31 comparison rows', !seedErr, seedErr?.message);
-  const cmp = await submit(fullBody(randomUUID()));
-  const cb = await cmp.json();
-  check('comparison uses the same role + area once 30+ answers', cb.stats?.scope === 'area_role' && cb.stats.n >= 30, JSON.stringify(cb.stats));
-  check('comparison has the expected aggregates', cb.stats?.top_price === '200_250' && cb.stats?.top_pain === 'too_expensive' && typeof cb.stats?.pct_heavy === 'number');
-  const other = await submit({ ...fullBody(randomUUID()), area: 'whitefield' });
-  const ob = await other.json();
-  check('falls back to role group when the area is too small', ob.stats?.scope === 'role', JSON.stringify(ob.stats?.scope));
-
-  // 6. Spam protection.
+  // ── Abuse and validation
   const botId = randomUUID();
-  const bot = await submit({ ...fullBody(botId), website: 'http://cheap-pills.example' });
+  const bot = await post('/api/finish', finishBody(botId, { website: 'http://spam.example' }));
   check('honeypot submission gets a quiet 200', bot.status === 200);
   check('honeypot submission is NOT stored', (await rowsFor(botId)).length === 0);
-  check('cross-origin POST rejected', (await submit(fullBody(randomUUID()), { Origin: 'https://evil.example' })).status === 403);
-  const notJson = await fetch(`${BASE}/api/submit`, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: BASE }, body: 'hi' });
+  check('finish with no participant message rejected', (await post('/api/finish', finishBody(randomUUID(), { messages: OPENERS }))).status === 422);
+  check('cross-origin POST rejected', (await post('/api/finish', finishBody(randomUUID()), { Origin: 'https://evil.example' })).status === 403);
+  const notJson = await fetch(`${BASE}/api/finish`, { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: BASE }, body: 'hello' });
   check('non-JSON rejected', notJson.status === 415);
-  check('oversized body rejected', (await submit({ ...fullBody(randomUUID()), annoyance: 'x'.repeat(20000) })).status === 413);
-  const statuses: number[] = [];
-  for (let i = 0; i < 10; i++) statuses.push((await submit({ ...fullBody(randomUUID()), role: 'nope' }, { 'X-Forwarded-For': '10.9.9.9' })).status);
-  check('rate limit kicks in', statuses.includes(429), statuses.join(','));
-  check('GET on the API is not allowed', (await fetch(`${BASE}/api/submit`)).status === 405);
 
-  // 7. WhatsApp opt-in: separate table, normalised, no duplicates, not linked.
+  // ── Opt-in: separate table, normalised, duplicates ignored
   await db.from('chat_optins').delete().eq('whatsapp', TEST_NUMBER);
   const o1 = await post('/api/optin', { whatsapp: '99999 00001' });
   const o2 = await post('/api/optin', { whatsapp: '+91-99999-00001' });
   const { data: optRows } = await db.from('chat_optins').select('*').eq('whatsapp', TEST_NUMBER);
-  check('opt-in stored once, normalised to +91', o1.status === 200 && o2.status === 200 && optRows?.length === 1, `${o1.status}/${o2.status}/${optRows?.length}`);
-  check('opt-in row has only id, date and number', !!optRows?.[0] && Object.keys(optRows[0]).sort().join(',') === 'created_on,id,whatsapp', Object.keys(optRows?.[0] ?? {}).join(','));
+  check('opt-in stored once, normalised', o1.status === 200 && o2.status === 200 && optRows?.length === 1);
+  check('opt-in row has no link to chats', optRows?.[0] && Object.keys(optRows[0]).sort().join(',') === 'created_on,id,whatsapp');
   check('invalid number rejected', (await post('/api/optin', { whatsapp: '12345' })).status === 422);
-  check('opt-in honeypot not stored', (await post('/api/optin', { whatsapp: '9999900002', website: 'x' })).status === 200 && ((await db.from('chat_optins').select('id').eq('whatsapp', '+919999900002')).data?.length ?? 0) === 0);
 
-  // Clean up test rows.
-  const del1 = await db.from('lunch_responses').delete().eq('source', TAG);
+  // ── Rate limit on finish (8 per 10 minutes per IP, this run already used several)
+  const statuses: number[] = [];
+  for (let i = 0; i < 9; i++) statuses.push((await post('/api/finish', finishBody(randomUUID(), { website: 'x' }))).status);
+  check('rate limit kicks in', statuses.includes(429), statuses.join(','));
+
+  // ── Clean up
+  const del = await db.from('lunch_chats').delete().eq('utm_source', TAG);
   const del2 = await db.from('chat_optins').delete().eq('whatsapp', TEST_NUMBER);
-  check('test rows cleaned up', !del1.error && !del2.error, del1.error?.message ?? del2.error?.message);
+  check('test rows cleaned up', !del.error && !del2.error);
 
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
   process.exit(failures ? 1 : 0);
