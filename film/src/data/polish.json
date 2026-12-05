@@ -1,0 +1,66 @@
+{
+  "_about": "Edit decision list for the polished founders' film. Source times are seconds in public/polish/founders.mp4 (= the uploaded edit, upscaled). Cuts sit in dead air found from the burned-in captions and the audio level. `move` = camera move inside the segment, `out` transition = how this segment hands over to the next.",
+  "fps": 30,
+  "tailSkip": 30,
+  "segments": [
+    {
+      "who": "HARSH",
+      "in": 1.55,
+      "out": 3.62,
+      "move": "push",
+      "tag": true,
+      "exit": "zoom"
+    },
+    {
+      "who": "PARAM",
+      "in": 4.7,
+      "out": 5.85,
+      "move": "snap",
+      "tag": true,
+      "exit": "whipL"
+    },
+    {
+      "who": "HARSH",
+      "in": 6.66,
+      "out": 12.3,
+      "move": "push",
+      "exit": "zoom"
+    },
+    {
+      "who": "PARAM",
+      "in": 12.8,
+      "out": 16.45,
+      "move": "pull",
+      "exit": "cut"
+    },
+    {
+      "who": "PARAM",
+      "in": 17.2,
+      "out": 20.3,
+      "move": "snap",
+      "exit": "whipR"
+    },
+    {
+      "who": "PARAM",
+      "in": 21.4,
+      "out": 25.85,
+      "move": "push",
+      "exit": "zoom"
+    },
+    {
+      "who": "HARSH",
+      "in": 26.72,
+      "out": 31.65,
+      "move": "pull",
+      "bright": 1.1,
+      "exit": "whipL"
+    },
+    {
+      "who": "PARAM",
+      "in": 32.05,
+      "out": 34.11,
+      "move": "push",
+      "exit": "dot"
+    }
+  ]
+}
