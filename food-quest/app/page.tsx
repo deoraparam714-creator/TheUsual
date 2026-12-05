@@ -1,11 +1,11 @@
-import { Chat } from '@/components/Chat';
+import Form from '@/components/Form';
 
 export default function Home() {
   return (
     <>
-      <Chat />
+      <Form />
       <noscript>
-        <p style={{ padding: 24, textAlign: 'center' }}>This chat needs JavaScript to run. Please enable it and reload.</p>
+        <p style={{ padding: 24, textAlign: 'center' }}>This page needs JavaScript to run. Please enable it and reload.</p>
       </noscript>
     </>
   );

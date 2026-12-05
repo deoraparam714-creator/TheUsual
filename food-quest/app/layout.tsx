@@ -10,8 +10,8 @@ const spaceMono = Space_Mono({ subsets: ['latin'], weight: ['400', '700'], varia
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
 
 const title = 'Lunch, honestly. A Bengaluru lunch study';
-const description = 'How do students and office-goers in Bengaluru really do weekday lunch? A 3-minute anonymous chat, in English, Hindi or Hinglish.';
-const short = 'A 3-minute chat about how Bengaluru really does weekday lunch.';
+const description = 'How do students and office-goers in Bengaluru really do weekday lunch? About 90 seconds, mostly taps, and anonymous.';
+const short = 'A 90-second, mostly-tap look at how Bengaluru really does weekday lunch.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

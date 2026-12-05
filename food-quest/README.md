@@ -1,8 +1,21 @@
 # Lunch, honestly.
 
-A mobile-first **research chat**. People talk with **Tara**, a friendly AI interviewer (run through OpenRouter, which can use models from Google, Anthropic and others; or directly on Claude), for about 3 minutes about how they really do weekday lunch in Bengaluru. They can write in **English, Hindi (Devanagari) or Hinglish**, and type or speak. Tara asks about six things, one question at a time, reacting to what they say the way a kind friend would. When the chat ends, the transcript goes to a private Supabase (PostgreSQL) database, and an AI summary turns it into tidy columns you can count: role, area, spend, budget, pain points, wants and quotes.
+A mobile-first research form that feels like tapping through Instagram stories: **13 quick questions, mostly one tap each, about 90 seconds**, on how students and office-goers in Bengaluru really do weekday lunch. It covers pain points, demographics, spending, ordering habits and preferences. Answers go to a private Supabase (PostgreSQL) database. At the end, people get a printed **lunch receipt** of their answers and see how their lunch compares with others like them.
 
-It replaces the earlier form and story-game versions (both are in git history). Nobody has to fill anything in: it's a conversation.
+It replaces the story-game and AI-chat versions (both are in git history).
+
+## Why it's designed this way
+
+People drop out of forms because they feel like work: long pages, typing, not knowing how much is left, and nothing in it for them. So:
+
+- **One small question per screen, like stories.** Segmented bars at the top show exactly how much is left, and each segment fills as you answer. Each part of the form has its own soft background colour (about you → last week → your last lunch out → your wishlist), so you can feel yourself moving through it.
+- **Tap, don't type.** Answers are big emoji "stickers", pills or rows. A single tap selects and **moves on by itself** about half a second later. Screens with two small questions move on once both are answered, and multi-picks move on when you reach the limit. A Next button appears whenever a screen is complete.
+- **Revisiting never jumps ahead.** Go Back to change something and the form waits for you to tap Next.
+- **Last week is a rhythm, not a grid.** Tap Monday's lunch, then Tuesday's, and so on. Each day's emoji drops into a week strip, there's a "Same every day" shortcut after Monday, and the form sums it up ("3 of 5 lunches from outside home. Let's talk about those.") before moving on.
+- **Only one thing to write, and it's optional.** The open question ("most annoying thing about weekday lunch") has a **mic button** for voice typing where the browser supports it. The dish question offers tap-to-fill suggestions.
+- **A reward worth screenshotting.** The answers "print" as a café-style receipt: your week in emoji, your last lunch and what it cost, your wishlist and the most you'd happily pay. Then come the "You vs Bengaluru" comparison, a share button and the optional WhatsApp invite.
+- **Small delights, never in the way:** stickers pop and wiggle when picked, the bill screen looks like a paper bill and names the dish you just entered, optional sound (off by default) and light haptics on Android. Everything respects "reduce motion".
+- **Keyboard-friendly on computers:** number keys pick options (with small key hints on each sticker), Enter continues and Backspace goes back. Each new question receives focus for screen readers.
 
 It is a **separate app** from the main website on purpose:
 - Respondents never see the brand's name, menu or idea, so answers aren't biased.
@@ -10,34 +23,27 @@ It is a **separate app** from the main website on purpose:
 
 ---
 
-## How the chat works
+## The screens
 
-1. **Pick a language** on the first screen: English, हिंदी or Hinglish. The intro says plainly that Tara is an AI and that the chat is anonymous.
-2. **Tara opens** with three fixed messages (instant, no AI call): who she is, "no right or wrong answers", and the first question (student, office or work-from-home?). Tap-to-send quick replies are offered for that first question only.
-3. **The conversation.** Each reply streams back word by word, after a short typing indicator. Tara covers six topics, in roughly this order:
-   1. Who they are and which area they're in at lunchtime (living situation if it comes up).
-   2. The story of their last weekday lunch: what, where from, cost, how they felt after.
-   3. Their usual pattern: home food vs other days, spend, when they decide, how much time.
-   4. What bothers them most, with one real example.
-   5. Their ideal weekday lunch and the most they'd happily pay.
-   6. Wrap-up: veg/egg/non-veg, age group, anything else.
-4. **The ending.** Tara sends a warm closing message that mentions something specific they said, and a **Finish and save my chat** button appears. After 3 replies, people can also tap **I'm done, save my chat** at any time.
-5. **Saved.** Confetti, a thank-you, a share button, and the optional WhatsApp invite to a 10-minute call with a real person.
+| # | Screen | Stored as |
+| --- | --- | --- |
+| 1 | What a weekday looks like (student, office, hybrid, WFH) | `role` |
+| 2 | Age and who you live with | `age_group`, `living` |
+| 3 | Area at lunchtime (or type another) | `area`, `area_other` |
+| 4 | Diet | `diet` |
+| 5 | **Last week, Monday–Friday:** where each lunch came from | `week`, `outside_lunches` |
+| 6 | Your last lunch that wasn't from home: what it was | `last_dish` |
+| 7 | The bill: what it cost and how you got it | `last_price`, `last_channel` |
+| 8 | When you decide, and how long you get | `decide_when`, `time_available` |
+| 9 | How it left you feeling (up to 2) | `felt` |
+| 10 | **In your own words:** the most annoying thing (optional, asked before any list) | `annoyance` |
+| 11 | Which bothers you most (pick 1) | `biggest_pain` |
+| 12 | What matters most (up to 3, in order) | `priorities` |
+| 13 | The most you'd happily pay (slider, shows "₹ ?" until touched) | `budget_max` |
 
-**Voice typing:** a mic button appears where the browser supports it (Chrome on Android, Safari on iPhone, Chrome/Edge on computers). It fills the text box; people can fix it before sending.
+**Short path:** if all five lunches last week were home food or skipped, screens 6–11 are replaced by one question, *"What would make you buy lunch on a weekday?"* (up to 2, stored as `buy_triggers`). That's 8 screens, and it keeps non-buyers out of the pain and price numbers.
 
-**How Tara is told to talk** (`systemPrompt()` in `lib/server/interview.ts`):
-- one question per message, under 45 words, no lists or markdown;
-- react briefly and specifically before each question; no empty praise;
-- mirror the person's language and script, and switch if they switch; "aap" in Hindi/Hinglish;
-- at most one follow-up per topic; skip topics they've already answered;
-- **stay neutral:** never suggest answers, never mention a brand, product, menu or solution, and never bring up "homely", "home-style", "protein" or "healthy" unless they do first;
-- **privacy and care:** never ask for name, phone, email, exact address, company or college; be kind and don't probe on money trouble, stress or health; steer off-topic requests back to lunch.
-
-**Safety rails in code:**
-- After 10 replies the server tells Tara to wrap up; after 18 the chat is closed.
-- Messages are capped at 600 characters; the whole request at 96 KB.
-- The closing message ends with a hidden marker (`[[END]]`) that the server strips and turns into the Finish button.
+**End screen:** confetti, the lunch receipt, the **"You vs Bengaluru" card** (compares the person with their role group in their area, or their role group, or everyone, using totals from at least 30 answers; before that it says "You're one of the first N"), a share button, and the **optional WhatsApp invite** ("Up for a 10-minute chat? We'll buy you lunch."), stored in a **separate table** with no link to answers and hidden for under-18s.
 
 ---
 
@@ -45,20 +51,18 @@ It is a **separate app** from the main website on purpose:
 
 | Part | Where |
 | --- | --- |
-| Languages, opening messages, quick replies, limits, request shapes, privacy scrubber | `lib/chat.ts` |
-| Tara's instructions, the streaming wrapper, summary instructions (shared by both AIs) | `lib/server/interview.ts` |
-| Which AI runs the chat (OpenRouter if configured, else Claude) | `lib/server/ai.ts` |
-| OpenRouter / Claude versions of the reply and the summary | `lib/server/openrouter.ts` / `lib/server/claude.ts` |
-| The summary's fields (Zod schema) | `lib/insights.ts` |
-| Chat API (streams Tara's reply) | `app/api/chat/route.ts` |
-| Finish API (scrubs, stores once, then adds the summary) | `app/api/finish/route.ts` |
+| Questions, option codes, limits (single source of truth) | `lib/questions.ts` |
+| Screen order, short path, when a screen is complete, section colours | `lib/slides.ts` |
+| Server validation (Zod) and the exact database row | `lib/schema.ts` |
+| Payload builder (drops answers from the path not taken) | `lib/answers.ts` |
+| Submit API (validation, honeypot, rate limit, idempotent insert, comparison) | `app/api/submit/route.ts` |
 | Opt-in API | `app/api/optin/route.ts`, `lib/optin.ts` |
-| Request checks, rate limit, Supabase client (server-only) | `lib/server/` |
-| The UI | `components/Chat.tsx` (the chat), `Screens.tsx` (intro, done, opt-in), `Chrome.tsx`, `ui.tsx` |
+| Shared request checks / Supabase client (server-only) | `lib/server/` |
+| The UI | `components/Form.tsx` (flow, story bars, keyboard, saving), `Slides.tsx` (every screen), `Screens.tsx` (cover, saving, error, receipt, comparison, opt-in) |
 | Illustrations / sound and haptics | `components/art.tsx` / `lib/client/sound.ts` |
-| Tables and security | `supabase/migrations/20261205090000_lunch_chats.sql` |
+| Tables, security and the comparison function | `supabase/migrations/20261204120000_lunch_study.sql` |
 | Ready-made analysis queries | `supabase/analysis.sql` |
-| Unit tests / API + database test | `tests/chat.test.ts` / `scripts/integration-test.mts` |
+| Unit tests / API + database test | `tests/schema.test.ts`, `tests/slides.test.ts` / `scripts/integration-test.mts` |
 
 ---
 
@@ -71,180 +75,165 @@ It is a **separate app** from the main website on purpose:
 
 ### 2. Create the tables (run the migration)
 1. Open **SQL Editor**, then **New query**.
-2. Copy everything from `supabase/migrations/20261205090000_lunch_chats.sql`, paste it, and click **Run**.
+2. Copy everything from `supabase/migrations/20261204120000_lunch_study.sql`, paste it, and click **Run**.
 3. "Success. No rows returned" means it worked. It's safe to run again.
 
 Prefer the command line? From `food-quest/`: `npx supabase login`, then `npx supabase link --project-ref <your-ref>`, then `npx supabase db push`.
 
 What it creates:
-- **`lunch_chats`:** one row per finished chat.
-- **`chat_optins`:** WhatsApp numbers, kept separate (reused if you ran an earlier version).
+- **`lunch_responses`:** one row per finished survey.
+- **`chat_optins`:** WhatsApp numbers, kept separate.
+- **`lunch_stats()`:** returns aggregates only.
 
 Security:
-- **Row Level Security** is on with **no public policies**, and public privileges are revoked.
-- The public "anon" key can't read or write anything. Only the website's server, using the secret key, can.
+- **Row Level Security** is on with **no public policies**.
+- Public table and function privileges are revoked.
+- The public "anon" key can't read, write or call anything.
+- Only the website's server, using the secret key, can.
 
-> Ran an earlier version? Its `lunch_responses` / `survey_responses` tables and `lunch_stats()` function aren't used any more. The top of the migration file has the lines to remove them when you're ready.
+> Ran the earlier "Food Quest" or AI-chat versions? Their `survey_responses` and `lunch_chats` tables aren't used any more. Delete them when you're ready with `drop table if exists survey_responses, lunch_chats;`.
 
-### 3. Get your keys
-**Supabase**, in **Project Settings**:
+### 3. Get your two keys
+In **Project Settings**:
 - **Project URL:** under *Data API* (or *API*), e.g. `https://abcd1234.supabase.co`. This is `SUPABASE_URL`.
 - **Secret key:** under *API Keys*, the **`service_role`** key (Legacy tab) or a **secret key** (`sb_secret_…`). This is `SUPABASE_SERVICE_ROLE_KEY`.
 
-**The AI that runs Tara.** Set up **one** of these. If both are set, OpenRouter is used.
-
-*Option A: OpenRouter (one key, many models)*
-- **API key:** an OpenRouter key (it starts with `sk-or-v1`). This is `OPENROUTER_API_KEY`. Credit on the key pays for the chats.
-- **Model:** pick a model on [openrouter.ai/models](https://openrouter.ai/models) and copy its ID exactly, in the form `company/model`. This is `OPENROUTER_MODEL`. A top Gemini or Claude model gives the most natural Hindi and the best follow-ups; a "Flash"-type model replies faster and costs much less. Try two with a few test chats, including one in Hindi.
-- **Privacy:** every request tells OpenRouter to use only AI providers that don't store or train on the messages (`data_collection: deny`). If a model has no such provider, the chat shows "can't reply" and the server log says so: pick another model. If the key belongs to someone else's OpenRouter account, ask them to keep that account's prompt logging off.
-
-*Option B: Claude*
-- **API key:** in the [Claude Console](https://platform.claude.com), *API keys* → *Create key*. This is `ANTHROPIC_API_KEY`. Add credit under *Billing* and set a monthly spend limit.
-- **Model:** copy a model ID from Anthropic's *Models overview* page. This is `CHAT_MODEL`.
-
-The chat stays switched off (people see "The chat isn’t switched on yet") until one key-and-model pair is set. The privacy page names the company whose AI is in use, so **redeploy after changing which AI you use**.
-
-> The Supabase secret key and the AI key can both cost you money or data if leaked. Never put them in front-end code, a `NEXT_PUBLIC_` variable, a screenshot or a chat.
+> The secret key can read and write everything. Never put it in front-end code, a `NEXT_PUBLIC_` variable, a screenshot or a chat.
 
 ### 4. Run it on your computer (optional)
 ```bash
 cd food-quest
 npm install
-cp .env.example .env.local      # paste your Supabase values and one AI key + model
+cp .env.example .env.local      # paste your two values into .env.local
 npm run dev                     # open http://localhost:3000
 ```
 
-### 5. Test a chat
+### 5. Test a submission
 1. Open the site with a test tag: `…/?utm_source=test`
-2. Have a short chat (try Hindi too), then tap **Finish and save my chat**. You should see "Thank you! Your chat is saved."
-3. In Supabase, open **Table Editor**, then `lunch_chats`. Your row is there with `utm_source = test`. Within about 30 seconds, `summary`, `role`, `pains` and the other summary columns fill in.
-4. Delete test rows later: `delete from lunch_chats where utm_source = 'test';`
+2. Answer everything and press **Finish**. You should see "Done! Thank you.", your lunch receipt and the comparison card.
+3. In Supabase, open **Table Editor**, then `lunch_responses`. Your row is there with `source = test`.
+4. Delete test rows later: `delete from lunch_responses where source = 'test';`
 
-Automated check (makes 3 small AI calls, inserts clearly-marked rows, verifies them, deletes them):
+Automated check (inserts clearly-marked rows, verifies them, deletes them):
 ```bash
 BASE_URL=http://localhost:3000 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run test:integration
 ```
 
-### 6. Read the chats and export CSV
-- **Skim:** query 11 in `supabase/analysis.sql` gives one line per chat (summary, ideal lunch).
-- **Read one chat:** the commented query under 11 lists a transcript line by line.
-- **Count:** queries 0–10 cover who chatted, areas, sources, pains, wants, spend vs budget, the home-food gap and quotes.
-- **CSV:** run any query and click **Export**, or Table Editor → `lunch_chats` → **Export as CSV**.
+### 6. View responses and export CSV
+- **View:** Table Editor, then `lunch_responses`. Click a cell to read long answers such as `annoyance`.
+- **CSV:** Table Editor, then **Export**, then **Export as CSV**. Or run any query from `supabase/analysis.sql` and export the results.
+- **Arrays:** `week`, `felt`, `priorities` and `buy_triggers` export as `{a,b,c}`. In Google Sheets, `=SPLIT(SUBSTITUTE(SUBSTITUTE(A2,"{",""),"}",""),",")` splits them.
 
 ### 7. Deploy to Vercel
 1. On [vercel.com](https://vercel.com), click **Add New**, then **Project**, and import this GitHub repository.
 2. **Important:** set **Root Directory** to `food-quest`. Framework is Next.js (auto-detected).
-3. Under **Environment Variables**, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (or the Claude pair).
-4. Click **Deploy**. Open the URL, chat once with `?utm_source=test`, and check the row (and its summary) appears in Supabase.
+3. Under **Environment Variables**, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+4. Click **Deploy**. Open the URL, answer once with `?utm_source=test`, and check the row appears in Supabase.
 5. Optional: add a neutral custom domain (one that doesn't reveal the brand), and set `NEXT_PUBLIC_SITE_URL` to it so link previews use it.
 
 ### 8. Share it
 Tag every link so you can see which channel works:
 - `…/?utm_source=whatsapp&utm_campaign=college_groups`
 - `…/?utm_source=instagram&utm_campaign=story_dec`
-- `…/?utm_source=offline&utm_campaign=mesa_desk`: for handing a phone to people in person. After each person, tap "Someone else want to chat on this phone?".
+- `…/?utm_source=offline&utm_campaign=mesa_desk`: for handing a phone to people in person. After each person, tap "Someone else want to answer on this phone?".
 
-Aim for roughly half students and half office-goers. With chats, 40–80 good conversations already show clear patterns; 150+ lets you compare segments.
-
----
-
-## What it costs to run
-
-Each chat makes about 8–11 short AI calls (one per reply) plus one summary call: roughly 25,000 tokens in and 5,000 out per chat. Rough cost per finished chat, depending on the model you pick (check the provider's pricing page for current rates):
-- a fast, low-cost model (e.g. a Gemini "Flash" model): **about ₹1–3**;
-- a top-tier model (a Gemini "Pro", Claude Sonnet/Opus or similar): **about ₹5–20**.
-
-OpenRouter shows each model's price per million tokens on its page, and your usage under *Activity*.
-
-So $1,000 of credit covers thousands of chats either way. Supabase and Vercel stay on their free plans at this size. Set a budget alert or spend limit with your AI provider so a spike can't surprise you.
+Aim for roughly half students and half office-goers, and 150–300 usable answers before drawing conclusions.
 
 ---
 
 ## Data dictionary
 
-`lunch_chats`: one row per finished chat.
+One row per finished survey. Option **codes** are stored, not on-screen labels.
 
-| Column | What it is |
+| Column | Values |
 | --- | --- |
-| `id` | Random ID made in the browser; retries reuse it, so a chat is stored once |
-| `created_on` | Date only, never the time |
-| `version` | `2026-12-chat-v1`. Bump `CHAT_VERSION` in `lib/chat.ts` when the interview changes |
-| `lang` | `en`, `hi`, `hinglish`: the language they picked (they may switch mid-chat) |
-| `completed` | `true` if Tara closed the chat; `false` if they tapped "I'm done" early |
-| `user_turns`, `duration_seconds` | How many replies they sent; how long the chat took |
-| `transcript` | The whole chat as `[{role, content}]`, with emails and 10+ digit numbers replaced by `[email removed]` / `[number removed]` |
-| `insights` | The full AI summary (JSON, fields below) |
-| `insights_model` | Which AI wrote the summary, e.g. `openrouter:<model id>` |
-| `role` | `student`, `office`, `hybrid`, `wfh`, `other`, `unknown` |
-| `age_group` | `under_18`, `18_24`, `25_34`, `35_plus`, `unknown` |
-| `area` | Area as they said it, e.g. "Koramangala" (max 60 characters) |
-| `diet` | `veg`, `egg`, `non_veg`, `vegan`, `jain`, `unknown` |
-| `typical_spend_inr`, `budget_max_inr` | Whole rupees, or empty if they didn't say |
-| `biggest_pain` | `price`, `oily_heavy`, `unhealthy`, `small_portion`, `slow`, `repetitive`, `not_a_proper_meal`, `hygiene`, `inconsistent`, `no_good_options_nearby`, `no_time`, `other`, `none` |
-| `pains` | Every pain theme mentioned (same codes), biggest first |
-| `wants` | `price`, `taste`, `filling`, `speed`, `light`, `healthy`, `protein`, `home_style`, `variety`, `hygiene`, `consistency`, `convenience`, `other`, in their order |
-| `homely_gap` | `yes`, `no`, `unclear`: do they say they miss simple home-style food, or that outside food feels heavy or not a proper meal? |
-| `summary` | Two plain English sentences about the person |
-| `utm_source`, `utm_medium`, `utm_campaign`, `device_type` | From the link and the device |
+| `role` (`role_group` merges hybrid into office) | `student`, `office`, `hybrid`, `wfh`, `other` |
+| `age_group` | `under_18`, `18_21`, `22_25`, `26_30`, `31_40`, `40_plus` |
+| `living` | `family`, `pg`, `flatmates`, `alone` |
+| `area` (+ `area_other`) | `koramangala`, `hsr`, `btm`, `bellandur_orr`, `whitefield`, `electronic_city`, `indiranagar`, `cbd`, `manyata_hebbal`, `jp_jayanagar`, `other` |
+| `diet` | `veg`, `egg`, `nonveg`, `jain`, `vegan` |
+| `week` (5 items, Mon→Fri) | `home`, `canteen`, `app`, `out`, `mess`, `skipped` |
+| `outside_lunches` | 0–5: days not `home` or `skipped` |
+| `short_path` | `true` when `outside_lunches = 0` |
+| `last_dish` | Free text, e.g. "veg thali" |
+| `last_price` | `under_100`, `100_150`, `150_200`, `200_250`, `250_300`, `300_plus`, `included`, `cant_remember` |
+| `last_channel` | `app`, `walk`, `canteen`, `mess`, `group`, `other` |
+| `decide_when` | `night_before`, `morning`, `hour_before`, `when_hungry` |
+| `time_available` | `under_20`, `20_40`, `40_60`, `flexible` |
+| `felt` (0–2) | `satisfied`, `heavy`, `still_hungry`, `overpaid`, `unhealthy`, `meh` |
+| `annoyance` | Optional one-liner (up to 280 characters) |
+| `biggest_pain` | `too_expensive`, `oily_heavy`, `small_portions`, `slow`, `same_options`, `not_proper`, `unhealthy`, `hygiene`, `inconsistent`, `nothing` |
+| `buy_triggers` (short path, 1–2) | `cheap`, `taste`, `fast`, `healthy`, `busy`, `variety`, `none` |
+| `priorities` (1–3) | `price`, `taste`, `filling`, `speed`, `light`, `healthy`, `protein`, `home_style`, `variety`, `hygiene`, `consistency` |
+| `budget_max` | ₹60–400 (400 means "400+") |
+| `completion_seconds`, `flagged_fast` | Flagged if under 25 s (15 s on the short path). Exclude these |
+| `device_type`, `source`, `utm_medium`, `utm_campaign` | From the device and the link |
+| `survey_version` | `2026-12-v2`. Bump it in `lib/questions.ts` whenever questions or codes change |
 
-Extra fields inside `insights` only: `living`, `usual_sources`, `home_food_days_per_week`, `last_lunch_what`, `last_lunch_source`, `last_lunch_price_inr`, `last_lunch_feeling`, `decides_when`, `lunch_break_minutes`, `pains[].detail` (English paraphrase), `ideal_lunch`, `homely_gap_evidence`, `quotes` (up to 3, word for word, in their language), `language`, `topics_covered` (0–6), `engagement`.
+`chat_optins`: `whatsapp` (`+91XXXXXXXXXX`), `created_on` (date only).
 
-**Every summary field allows "unknown" or empty:** the summary is told to use only what the person actually said and never guess. It is still an AI's reading, so spot-check it against transcripts (query 11), especially before quoting numbers.
-
-`chat_optins`: `whatsapp` (`+91XXXXXXXXXX`), `created_on` (date only). Not linked to chats.
+Never stored with answers: names, phone numbers, emails, GPS, exact addresses or IP addresses.
 
 ---
 
-## Privacy
+## Research design notes
 
-- **No names, phone numbers, emails, exact addresses or IP addresses are collected.** Tara never asks for them. If someone types an email or phone number anyway, it's removed before the transcript is stored.
-- **Only the date** is stored, not the time.
-- **Nothing is stored until they finish.** An unfinished chat lives only in that browser tab.
-- **Messages go to the AI provider** to generate Tara's replies and the summary: through OpenRouter (only to providers that don't store or train on them), or directly to Anthropic, whose commercial API doesn't train on this data. The privacy page describes whichever is in use.
-- **Voice typing** is done by the browser (e.g. Google in Chrome), not by this app. The privacy page says this too.
-- **The WhatsApp invite** is optional, 18+ only, and stored in a separate table with no link to any chat.
+- **The problem is proved without naming it.** Nothing mentions a brand, a menu, "homely" or "protein" until the last screen's list. Query 10 in `analysis.sql` measures the homely-food gap from behaviour: felt heavy or sleepy, oily food, "nothing feels like a proper meal".
+- **Behaviour before opinions.** Last week's actual lunches and the real price of one specific lunch come before any "what matters" question.
+- **The open question comes before any list,** so people's own words aren't shaped by our options.
+- **Order bias is reduced.** Options in feelings, pain, triggers and priorities are shuffled once per person. "Nothing really" and "Nothing, home food works" stay last. The order is kept on Back and refresh.
+- **Anchoring:** the budget slider shows "₹ ?" until touched, and Finish stays off until it's set.
+- **Known caveat:** "High protein" and "Home-style" appear in the priorities list, which makes them easier to pick. Check them against the open answers (query 12).
 
 ---
 
 ## How it handles failures
 
-- **Tara can't reply** (network, AI error, too many requests): the person's message stays, a friendly note appears, and **Try again** asks again. Nothing is lost.
-- **The chat isn't configured** (missing key or model): a clear "not available right now" message, no retry loop.
-- **Saving fails:** "Couldn't save just now. Your chat is still here." and **Try again**. Retries reuse the same ID, so a lost reply followed by a retry still leaves exactly one row.
-- **The summary fails:** the chat is still saved; `insights` stays empty and query 12 lists those rows.
-- **Refresh mid-chat** resumes the same chat in that tab. **Refresh after finishing** shows the thank-you, never resubmits.
+- **Success only after the database confirms the insert.**
+- **No duplicates on retry:**
+  - Every survey gets a random ID when it starts, and retries reuse it.
+  - The database ignores a second insert with the same ID.
+  - So "saved, but the reply was lost" followed by "Try again" still leaves exactly one row.
+- **Answers are kept** in the browser tab until success:
+  - Refreshing mid-way resumes on the same screen.
+  - Offline, server error, too many tries and invalid answers each get their own retry message.
+- **After finishing,** refreshing shows the result again and never resubmits.
+- **The comparison is a bonus.** If it fails, the answers are still saved and the person still sees success.
 
 ---
 
 ## Test checklist
 
-Status from the build session on 4 Dec 2026. **The AI parts were tested against stand-in servers that mimic the OpenRouter and Claude APIs, not the real models**: there was no API key in the build environment.
+Status from the build session on 5 Dec 2026, run on this code.
 
 | Area | Check | Status |
 | --- | --- | --- |
-| Chat flow | Language pick, openers, quick replies, streamed replies, early finish after 3 replies, closing message → Finish → saved | ✅ Playwright (iPhone 13, Pixel 7, 320 px, desktop), against the OpenRouter stand-in |
-| Languages | Hindi screens, Devanagari openers and replies, Hinglish | ✅ Layout. ⚠️ Real Hindi quality not yet seen |
-| Failures | AI error shows Try again and recovers; save failure keeps the chat and retries; refresh resumes | ✅ |
-| Keyboard | Enter sends on computers, Shift+Enter new line; phones send with the button | ✅ |
-| Database | Stored once on retry, emails and phone numbers removed, date only, summary columns filled | ✅ Local PostgreSQL 16 + PostgREST with Supabase's roles. ⚠️ **Not yet run against your live Supabase project** |
-| Summary | Request is well formed (26-field JSON schema), checked again on the server, and stored. If a model can't follow the schema, it asks for the same JSON in plain instructions instead | ✅ Against the stand-ins. ⚠️ Real model output not yet seen |
-| Providers | OpenRouter used when configured, Claude otherwise, off when neither; blocked replies, errors mid-reply and API errors show the friendly retry | ✅ |
-| Tara's tone | Warm, short, one question at a time, neutral, ends correctly | ⚠️ **Not yet tested with a real model.** Do step 5 and read a few chats |
-| Security | Anon key can't read or write; secret keys not in browser bundles; honeypot, cross-origin, non-JSON and oversized requests rejected; rate limits | ✅ Tested locally |
-| Unit tests | `npm test` | ✅ 18 passing |
-| Integration test | `npm run test:integration` | ✅ 29 passing on both OpenRouter and Claude (local DB + stand-ins) |
+| Full path | All 13 screens on iPhone 13; one tap moves on; two-part screens wait for both; multi-picks move on at the limit; every answer verified in the database row | ✅ Playwright |
+| Short path | All-home week ("Same every day") → 8 screens; stored correctly with the buying questions empty | ✅ Playwright, Pixel 7 |
+| Week | Day-by-day tagging, "Same every day", summary line, edit a day by tapping it | ✅ |
+| Back / refresh | Back keeps answers and never auto-advances; refresh resumes on the same screen; refresh after finishing shows the thank-you, no resubmit | ✅ |
+| "Other" area | Asks which area and waits for it | ✅ |
+| Budget | Shows "₹ ?" and Finish stays off until the slider is touched | ✅ |
+| Saving | "Printing your receipt" → thank-you, receipt, comparison; a server error shows a friendly retry, stores nothing, and the retry saves exactly one row | ✅ |
+| Opt-in | Saved separately; hidden for under-18s | ✅ |
+| Keyboard | Question focused on each screen; number keys pick; Enter continues; Backspace goes back | ✅ Desktop 1280 px |
+| Layout | No horizontal scroll at 320 and 390 px | ✅ |
+| Database insert | Local PostgreSQL 16 + PostgREST with Supabase's roles. ⚠️ **Not yet run against your live Supabase project** (no credentials in the build environment). Do step 5 once after setup | ✅ local |
+| Security | Anon key can't read tables or call the function; secret key not in browser bundles; honeypot, cross-origin, non-JSON and oversized requests rejected; rate limit after 8 per 10 min | ✅ Tested locally |
+| Unit tests | `npm test` | ✅ 21 passing |
+| Integration test | `npm run test:integration` | ✅ all passing (local) |
 
 Before going live:
 - [ ] Run the migration on your Supabase project (step 2).
-- [ ] Deploy to Vercel with the Supabase and OpenRouter env vars (step 7).
-- [ ] Have 2–3 test chats yourself (one in Hindi), read the transcripts and summaries, then delete them.
-- [ ] Send it to 5 friends first, read their chats, and tweak Tara's instructions in `lib/server/interview.ts` if anything feels off.
+- [ ] Deploy to Vercel with the two env vars (step 7).
+- [ ] Answer once on your phone with `?utm_source=test`, confirm the row in Table Editor, then delete it.
+- [ ] Send it to 5 friends first, watch one of them do it if you can, and fix anything confusing before the big push.
 
 ---
 
 ## Limits to know
 
-- **Rate limiting is per server instance** (in memory): 60 chat replies and 8 saves per 10 minutes per IP. It slows abuse but isn't a hard wall on Vercel. A budget alert or spend limit with your AI provider is the real backstop.
-- **The browser sends the conversation each turn,** so a determined person could edit what "Tara said" before saving. That only affects their own row; skim odd-looking transcripts.
-- **Progress is saved per browser tab.** Closing the tab before finishing loses that chat. Nothing partial is stored.
-- **The summary is an AI's reading.** Treat counts as directional, and quote people from the transcript itself.
+- **Rate limiting is per server instance** (in memory). It slows abuse but isn't a hard wall on Vercel. Duplicate protection doesn't depend on it.
+- **Progress is saved per browser tab.** Closing the tab before Finish loses that attempt. Nothing partial is stored.
+- **Voice typing** depends on the browser (Chrome on Android and computers, Safari on iPhone). Where it's missing, the mic button simply doesn't appear.
+- **The comparison card is a snapshot** taken when someone finishes. It doesn't update later.
