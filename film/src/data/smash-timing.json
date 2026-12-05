@@ -1,0 +1,339 @@
+{
+  "fps": 30,
+  "durationInFrames": 3444,
+  "seconds": 114.8,
+  "beats": [
+    {
+      "id": "b1",
+      "start": 0.6,
+      "end": 6.016
+    },
+    {
+      "id": "b2",
+      "start": 6.016,
+      "end": 17.202
+    },
+    {
+      "id": "b3",
+      "start": 17.202,
+      "end": 28.983
+    },
+    {
+      "id": "b4",
+      "start": 28.983,
+      "end": 47.721
+    },
+    {
+      "id": "b5",
+      "start": 47.721,
+      "end": 58.652
+    },
+    {
+      "id": "b6",
+      "start": 58.652,
+      "end": 68.751
+    },
+    {
+      "id": "b7",
+      "start": 68.751,
+      "end": 85.401
+    },
+    {
+      "id": "b8",
+      "start": 85.401,
+      "end": 95.379
+    },
+    {
+      "id": "b9",
+      "start": 95.379,
+      "end": 106.665
+    },
+    {
+      "id": "b10",
+      "start": 106.665,
+      "end": 114.792
+    }
+  ],
+  "lines": [
+    {
+      "beat": "b1",
+      "who": "PARAM",
+      "text": "Hi Abhijit. I’m Param.",
+      "start": 0.6,
+      "end": 2.584
+    },
+    {
+      "beat": "b1",
+      "who": "HARSH",
+      "text": "I’m Harsh.",
+      "start": 2.734,
+      "end": 3.545
+    },
+    {
+      "beat": "b1",
+      "who": "PARAM",
+      "text": "And we’re building the usual.",
+      "start": 3.795,
+      "end": 5.416
+    },
+    {
+      "beat": "b2",
+      "who": "HARSH",
+      "text": "Is it exciting?",
+      "start": 6.016,
+      "end": 6.976
+    },
+    {
+      "beat": "b2",
+      "who": "PARAM",
+      "text": "No.",
+      "start": 7.126,
+      "end": 7.83
+    },
+    {
+      "beat": "b2",
+      "who": "HARSH",
+      "text": "Is it a burger?",
+      "start": 8.18,
+      "end": 9.097
+    },
+    {
+      "beat": "b2",
+      "who": "PARAM",
+      "text": "Definitely not. You’ve got burgers covered.",
+      "start": 9.247,
+      "end": 11.957
+    },
+    {
+      "beat": "b2",
+      "who": "PARAM",
+      "text": "It’s lunch. The meal everyone eats outside, and nobody trusts.",
+      "start": 12.357,
+      "end": 16.602
+    },
+    {
+      "beat": "b3",
+      "who": "PARAM",
+      "text": "This is WeWork at one-fifteen.",
+      "start": 17.202,
+      "end": 19.122
+    },
+    {
+      "beat": "b3",
+      "who": "HARSH",
+      "text": "Oily.",
+      "start": 19.822,
+      "end": 20.441
+    },
+    {
+      "beat": "b3",
+      "who": "HARSH",
+      "text": "Late.",
+      "start": 20.791,
+      "end": 21.345
+    },
+    {
+      "beat": "b3",
+      "who": "HARSH",
+      "text": "And this one, nobody knows what’s inside.",
+      "start": 21.695,
+      "end": 23.871
+    },
+    {
+      "beat": "b3",
+      "who": "PARAM",
+      "text": "Including the guy who ordered it.",
+      "start": 24.171,
+      "end": 26.283
+    },
+    {
+      "beat": "b4",
+      "who": "HARSH",
+      "text": "Ladies and gentlemen…",
+      "start": 28.983,
+      "end": 30.242
+    },
+    {
+      "beat": "b4",
+      "who": "PARAM",
+      "text": "Home-style paneer rolls and bowls. Clean, filling, and every ingredient printed on the pack.",
+      "start": 30.742,
+      "end": 37.313
+    },
+    {
+      "beat": "b4",
+      "who": "PARAM",
+      "text": "About thirty grams of protein. That’s our estimate. The lab test is in the budget.",
+      "start": 37.713,
+      "end": 43.11
+    },
+    {
+      "beat": "b4",
+      "who": "HARSH",
+      "text": "We’re very honest.",
+      "start": 43.41,
+      "end": 44.477
+    },
+    {
+      "beat": "b4",
+      "who": "PARAM",
+      "text": "Two nineteen.",
+      "start": 44.827,
+      "end": 46.021
+    },
+    {
+      "beat": "b5",
+      "who": "HARSH",
+      "text": "Eleven people tasted it. They scored it nine out of ten.",
+      "start": 47.721,
+      "end": 50.9
+    },
+    {
+      "beat": "b5",
+      "who": "PARAM",
+      "text": "It was free.",
+      "start": 51.2,
+      "end": 52.373
+    },
+    {
+      "beat": "b5",
+      "who": "HARSH",
+      "text": "So it proves taste.",
+      "start": 52.673,
+      "end": 53.825
+    },
+    {
+      "beat": "b5",
+      "who": "PARAM",
+      "text": "Not wallets. Wallets are next.",
+      "start": 54.025,
+      "end": 56.159
+    },
+    {
+      "beat": "b5",
+      "who": "HARSH",
+      "text": "The cold coffee got a ten.",
+      "start": 56.559,
+      "end": 58.052
+    },
+    {
+      "beat": "b6",
+      "who": "PARAM",
+      "text": "Order on WhatsApp by nine.",
+      "start": 58.652,
+      "end": 60.657
+    },
+    {
+      "beat": "b6",
+      "who": "HARSH",
+      "text": "Lunch on your desk by twelve-thirty. Your name on it.",
+      "start": 60.957,
+      "end": 63.859
+    },
+    {
+      "beat": "b6",
+      "who": "PARAM",
+      "text": "No scrolling. No surprises. Same time tomorrow.",
+      "start": 64.159,
+      "end": 67.551
+    },
+    {
+      "beat": "b7",
+      "who": "HARSH",
+      "text": "Two nineteen a roll. After food, packaging, tax and fees, we keep a hundred and twenty-two.",
+      "start": 68.751,
+      "end": 74.34
+    },
+    {
+      "beat": "b7",
+      "who": "PARAM",
+      "text": "Fifteen orders a day and a kitchen breaks even. Our first catchment should give us thirty.",
+      "start": 74.64,
+      "end": 80.592
+    },
+    {
+      "beat": "b7",
+      "who": "HARSH",
+      "text": "On paper.",
+      "start": 80.892,
+      "end": 81.745
+    },
+    {
+      "beat": "b7",
+      "who": "PARAM",
+      "text": "On a very nice whiteboard.",
+      "start": 82.045,
+      "end": 83.901
+    },
+    {
+      "beat": "b8",
+      "who": "PARAM",
+      "text": "Abhijit, you build the places people crave.",
+      "start": 85.401,
+      "end": 88.324
+    },
+    {
+      "beat": "b8",
+      "who": "HARSH",
+      "text": "We’re building the lunch they repeat.",
+      "start": 88.624,
+      "end": 90.203
+    },
+    {
+      "beat": "b8",
+      "who": "PARAM",
+      "text": "Different occasion. Same obsession with doing food properly.",
+      "start": 90.503,
+      "end": 94.279
+    },
+    {
+      "beat": "b9",
+      "who": "HARSH",
+      "text": "So here’s our pitch.",
+      "start": 95.379,
+      "end": 96.445
+    },
+    {
+      "beat": "b9",
+      "who": "PARAM",
+      "text": "Message ‘usual’ by nine, any morning this week.",
+      "start": 96.695,
+      "end": 99.831
+    },
+    {
+      "beat": "b9",
+      "who": "HARSH",
+      "text": "We’ll bring lunch to you by twelve-thirty.",
+      "start": 100.081,
+      "end": 102.023
+    },
+    {
+      "beat": "b9",
+      "who": "BOTH",
+      "text": "On us.",
+      "start": 102.223,
+      "end": 103.204
+    },
+    {
+      "beat": "b9",
+      "who": "PARAM",
+      "text": "Then give us twenty minutes of your brain.",
+      "start": 103.604,
+      "end": 105.865
+    },
+    {
+      "beat": "b10",
+      "who": "EXTRA",
+      "text": "Can I get one?",
+      "start": 109.665,
+      "end": 110.668
+    },
+    {
+      "beat": "b10",
+      "who": "HARSH",
+      "text": "Order by nine.",
+      "start": 110.868,
+      "end": 111.892
+    }
+  ]
+}

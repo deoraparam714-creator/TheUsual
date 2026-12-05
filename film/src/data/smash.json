@@ -1,0 +1,333 @@
+{
+  "_about": "‘Boring on purpose’ — a 120-second phone-shot pitch of the usual to Abhijit, two founders at WeWork. One source for the shooting script, the temp read and the animatic. `hold` = silent seconds after the beat's lines (room for a visual gag). `who`: PARAM, HARSH, BOTH, EXTRA.",
+  "title": "the usual × Abhijit — Boring on purpose",
+  "beats": [
+    {
+      "id": "b1",
+      "name": "Cold open",
+      "shot": "Walk-and-talk toward camera",
+      "where": "WeWork reception → corridor",
+      "camera": "Handheld or gimbal, walking backwards. Mid shot. Harsh pops in from behind a pillar.",
+      "action": "Param walks straight at the lens like he owns the building. On ‘I’m Harsh’, Harsh leans into frame from the side, mid-bite of an apple.",
+      "super": "the usual.",
+      "lines": [
+        {
+          "who": "PARAM",
+          "text": "Hi Abhijit. I’m Param.",
+          "pause": 0.15,
+          "say": "Hi Abhijeet. I’m Param."
+        },
+        {
+          "who": "HARSH",
+          "text": "I’m Harsh.",
+          "pause": 0.25
+        },
+        {
+          "who": "PARAM",
+          "text": "And we’re building the usual.",
+          "pause": 0.4
+        }
+      ],
+      "hold": 0.2
+    },
+    {
+      "id": "b2",
+      "name": "The subversion",
+      "shot": "Walk past glass meeting rooms",
+      "where": "Corridor of glass cabins",
+      "camera": "Same walk, wider. Both in frame, side by side.",
+      "action": "Rapid-fire, deadpan. On ‘You’ve got burgers covered’, Param gives a small respectful nod to camera.",
+      "super": "Not exciting. On purpose.",
+      "lines": [
+        {
+          "who": "HARSH",
+          "text": "Is it exciting?",
+          "pause": 0.15
+        },
+        {
+          "who": "PARAM",
+          "text": "No.",
+          "pause": 0.35
+        },
+        {
+          "who": "HARSH",
+          "text": "Is it a burger?",
+          "pause": 0.15
+        },
+        {
+          "who": "PARAM",
+          "text": "Definitely not. You’ve got burgers covered.",
+          "pause": 0.4
+        },
+        {
+          "who": "PARAM",
+          "text": "It’s lunch. The meal everyone eats outside, and nobody trusts.",
+          "pause": 0.4
+        }
+      ],
+      "hold": 0.2
+    },
+    {
+      "id": "b3",
+      "name": "The delivery shelf",
+      "shot": "Whip-pan reveal, then game-show bags",
+      "where": "Reception delivery shelf at lunch",
+      "camera": "Start on Param’s face, whip-pan to the shelf crammed with bags. Then mid shot of Harsh holding bags up one by one.",
+      "action": "Use your own plain bags so no brand or member’s order is on camera. Harsh lifts each bag like a game-show prize; on the third he shakes it next to his ear. Cutaway: a friend at a desk lifts a container lid, sniffs, slowly closes it.",
+      "super": "Oily. Unreliable. A black box.",
+      "lines": [
+        {
+          "who": "PARAM",
+          "text": "This is WeWork at one-fifteen.",
+          "pause": 0.7
+        },
+        {
+          "who": "HARSH",
+          "text": "Oily.",
+          "pause": 0.35
+        },
+        {
+          "who": "HARSH",
+          "text": "Late.",
+          "pause": 0.35
+        },
+        {
+          "who": "HARSH",
+          "text": "And this one, nobody knows what’s inside.",
+          "pause": 0.3
+        },
+        {
+          "who": "PARAM",
+          "text": "Including the guy who ordered it.",
+          "pause": 0.3
+        }
+      ],
+      "hold": 2.4
+    },
+    {
+      "id": "b4",
+      "name": "The keynote",
+      "shot": "Product launch in a meeting room",
+      "where": "Glass cabin, blinds down",
+      "camera": "Low angle on the table. A second phone’s torch is the spotlight. Push-in on the reveal; the pack goes right into the lens.",
+      "action": "Harsh lifts a steel tiffin lid like a cloche: under it, the roll in its printed wrap. Param narrates like a launch keynote. Harsh shoves the pack at the lens until the ingredient label fills the frame.",
+      "super": "₹219 · ~30g protein (est.) · every ingredient on the pack",
+      "lines": [
+        {
+          "who": "HARSH",
+          "text": "Ladies and gentlemen…",
+          "pause": 0.5
+        },
+        {
+          "who": "PARAM",
+          "text": "Home-style paneer rolls and bowls. Clean, filling, and every ingredient printed on the pack.",
+          "pause": 0.4
+        },
+        {
+          "who": "PARAM",
+          "text": "About thirty grams of protein. That’s our estimate. The lab test is in the budget.",
+          "pause": 0.3
+        },
+        {
+          "who": "HARSH",
+          "text": "We’re very honest.",
+          "pause": 0.35
+        },
+        {
+          "who": "PARAM",
+          "text": "Two nineteen.",
+          "say": "Two-nineteen.",
+          "pause": 0.5
+        }
+      ],
+      "hold": 1.2
+    },
+    {
+      "id": "b5",
+      "name": "Proof, honestly",
+      "shot": "Two-shot at the pantry counter",
+      "where": "WeWork pantry",
+      "camera": "Static, eye level. Harsh pours cold coffee during the lines.",
+      "action": "Harsh is proud; Param keeps puncturing it, flat. On the last line Harsh slides Param the cold coffee, looking pleased with himself.",
+      "super": "9.0/10 · 11 tasters · free tasting, 22 Nov",
+      "lines": [
+        {
+          "who": "HARSH",
+          "text": "Eleven people tasted it. They scored it nine out of ten.",
+          "pause": 0.3
+        },
+        {
+          "who": "PARAM",
+          "text": "It was free.",
+          "pause": 0.3
+        },
+        {
+          "who": "HARSH",
+          "text": "So it proves taste.",
+          "pause": 0.2
+        },
+        {
+          "who": "PARAM",
+          "text": "Not wallets. Wallets are next.",
+          "pause": 0.4
+        },
+        {
+          "who": "HARSH",
+          "text": "The cold coffee got a ten.",
+          "pause": 0.4
+        }
+      ],
+      "hold": 0.2
+    },
+    {
+      "id": "b6",
+      "name": "How it works",
+      "shot": "Walk through hot desks + phone insert",
+      "where": "Hot-desk floor",
+      "camera": "Insert: phone screen, WhatsApp ‘usual’ sent at 8:59. Then follow Harsh as he slides a bag onto a desk, sticker to camera.",
+      "action": "The sticker reads ‘the usual for Abhijit’. Param walks past, taps the desk twice, keeps walking.",
+      "super": "Order by 9 → lunch by 12:30",
+      "lines": [
+        {
+          "who": "PARAM",
+          "text": "Order on WhatsApp by nine.",
+          "pause": 0.3
+        },
+        {
+          "who": "HARSH",
+          "text": "Lunch on your desk by twelve-thirty. Your name on it.",
+          "say": "Lunch on your desk by twelve thirty. Your name on it.",
+          "pause": 0.3
+        },
+        {
+          "who": "PARAM",
+          "text": "No scrolling. No surprises. Same time tomorrow.",
+          "pause": 0.4
+        }
+      ],
+      "hold": 0.8
+    },
+    {
+      "id": "b7",
+      "name": "The maths",
+      "shot": "Whiteboard, written in one go",
+      "where": "Meeting room whiteboard",
+      "camera": "Static wide on the board. Pre-write the numbers faintly, trace over them on camera; speed up the writing in the edit.",
+      "action": "Harsh writes and talks fast. On ‘On paper’ he underlines twice, hard. Param’s ‘very nice whiteboard’ is dry, eyes on camera.",
+      "super": "₹122 kept per order · break-even 15 a day · ₹27k to prove it",
+      "lines": [
+        {
+          "who": "HARSH",
+          "text": "Two nineteen a roll. After food, packaging, tax and fees, we keep a hundred and twenty-two.",
+          "say": "Two-nineteen a roll. After food, packaging, tax and fees, we keep a hundred and twenty-two.",
+          "pause": 0.3
+        },
+        {
+          "who": "PARAM",
+          "text": "Fifteen orders a day and a kitchen breaks even. Our first catchment should give us thirty.",
+          "pause": 0.3
+        },
+        {
+          "who": "HARSH",
+          "text": "On paper.",
+          "pause": 0.3
+        },
+        {
+          "who": "PARAM",
+          "text": "On a very nice whiteboard.",
+          "pause": 0.5
+        }
+      ],
+      "hold": 1.0
+    },
+    {
+      "id": "b8",
+      "name": "The gap",
+      "shot": "Sincere two-shot by the window",
+      "where": "Window or terrace",
+      "camera": "Tripod. Slower. The only still shot in the film: that stillness is the tonal shift.",
+      "action": "No jokes for ten seconds. Both look straight into the lens.",
+      "super": "You own the craving. We’re building the habit.",
+      "lines": [
+        {
+          "who": "PARAM",
+          "text": "Abhijit, you build the places people crave.",
+          "pause": 0.3,
+          "say": "Abhijeet, you build the places people crave."
+        },
+        {
+          "who": "HARSH",
+          "text": "We’re building the lunch they repeat.",
+          "pause": 0.3
+        },
+        {
+          "who": "PARAM",
+          "text": "Different occasion. Same obsession with doing food properly.",
+          "pause": 0.5
+        }
+      ],
+      "hold": 0.6
+    },
+    {
+      "id": "b9",
+      "name": "The ask",
+      "shot": "Close two-shot at a desk",
+      "where": "Hot desk, the sticker bag between them",
+      "camera": "Handheld, close. Cut to the sticker on ‘On us’.",
+      "action": "They say ‘On us’ together. Hold one beat of eye contact, then cut.",
+      "super": "Message ‘usual’ by 9 → [+91 _____]",
+      "lines": [
+        {
+          "who": "HARSH",
+          "text": "So here’s our pitch.",
+          "pause": 0.25
+        },
+        {
+          "who": "PARAM",
+          "text": "Message ‘usual’ by nine, any morning this week.",
+          "pause": 0.25
+        },
+        {
+          "who": "HARSH",
+          "text": "We’ll bring lunch to you by twelve-thirty.",
+          "say": "We’ll bring lunch to you by twelve thirty.",
+          "pause": 0.2
+        },
+        {
+          "who": "BOTH",
+          "text": "On us.",
+          "pause": 0.4
+        },
+        {
+          "who": "PARAM",
+          "text": "Then give us twenty minutes of your brain.",
+          "pause": 0.6
+        }
+      ],
+      "hold": 0.2
+    },
+    {
+      "id": "b10",
+      "name": "End card + button",
+      "shot": "Logo card, then a coworker cameo",
+      "where": "Same desk",
+      "camera": "3-second end card. Then the button: a coworker leans into frame from behind.",
+      "action": "End card: logo, ‘Same time tomorrow?’, the WhatsApp number. Then the button: a friend leans in, asks, and Harsh answers without looking up.",
+      "super": "the usual. · Same time tomorrow?",
+      "lines": [
+        {
+          "who": "EXTRA",
+          "text": "Can I get one?",
+          "pause": 0.2
+        },
+        {
+          "who": "HARSH",
+          "text": "Order by nine.",
+          "pause": 0.3
+        }
+      ],
+      "hold": 2.2,
+      "leadIn": 3.0
+    }
+  ]
+}

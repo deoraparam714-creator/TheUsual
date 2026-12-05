@@ -12,7 +12,7 @@ mkdirSync(outDir, { recursive: true });
 
 const serveUrl = await bundle({ entryPoint: path.join(root, 'src/index.ts'), publicDir: path.join(root, 'public') });
 const browserExecutable = process.env.REMOTION_BROWSER || null;
-const composition = await selectComposition({ serveUrl, id: 'PitchFilm', browserExecutable });
+const composition = await selectComposition({ serveUrl, id: process.env.COMP || 'PitchFilm', browserExecutable });
 for (const frame of frames) {
   const output = path.join(outDir, `f${String(frame).padStart(4, '0')}.jpg`);
   await renderStill({ composition, serveUrl, frame, output, imageFormat: 'jpeg', jpegQuality: 88, browserExecutable });
